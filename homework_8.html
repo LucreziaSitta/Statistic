@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Convergence &amp; Bayes Lab — HMWK 8</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #fbcfe8 0%, #e0e7ff 50%, #93c5fd 100%);
+      --glass-bg: rgba(255, 255, 255, 0.48);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --glass-shadow: 0 20px 40px rgba(147, 197, 253, 0.25);
+
+      --accent-purple: #7c3aed;
+      --accent-purple-glow: rgba(124, 58, 237, 0.25);
+      --accent-emerald: #059669;
+      --accent-emerald-glow: rgba(5, 150, 105, 0.25);
+      --accent-cyan: #0284c7;
+
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+
+      --c-ecc: #7c3aed;
+      --c-caesar: #d97706;
+      --c-cmp: #0284c7;
+      --c-bayes: #059669;
+      --c-atk: #e11d48;
+      --c-ph: #4f46e5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    body, html {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-gradient); color: var(--text-main);
+    }
+
+    #app-container { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+    header {
+      position: absolute; top: 1.5vh; left: 50%; transform: translateX(-50%); z-index: 10;
+      width: 90%; max-width: 1050px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border); border-radius: 20px; padding: 0.7rem 2rem; box-shadow: var(--glass-shadow);
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5rem;
+    }
+    .header-badge {
+      background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; font-size: 0.72rem; font-weight: 800;
+      padding: 0.3rem 0.75rem; border-radius: 9999px; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    a.header-badge { text-decoration: none; display: inline-block; transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s; }
+    a.header-badge:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35); }
+    .header-title {
+      font-size: 1rem; font-weight: 800; background: linear-gradient(to right, #4c1d95, #1e3a8a);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; white-space: nowrap; text-align: center;
+    }
+    .header-formula {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; background: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.8); padding: 0.3rem 0.8rem; border-radius: 10px;
+      color: var(--accent-cyan); font-weight: 700; white-space: nowrap; justify-self: end;
+    }
+
+    .side-deck {
+      position: absolute; top: 6.8rem; left: 1.5rem; z-index: 10; width: 230px; height: calc(100vh - 8.2rem);
+      background: rgba(255, 255, 255, 0.42);
+      border: 1px solid var(--glass-border); border-radius: 20px; padding: 1.1rem 0.9rem; box-shadow: var(--glass-shadow);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 0.8rem; overflow-y: auto;
+    }
+    .deck-top-section { display: flex; flex-direction: column; gap: 0.85rem; }
+    .deck-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+    .back { font-size: 0.78rem; font-weight: 700; text-decoration: none; color: var(--accent-purple); }
+    .back:hover { text-decoration: underline; }
+
+    .btn-action {
+      width: 100%; height: 36px; padding: 0 0.5rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.6);
+      font-family: 'Inter', sans-serif; font-weight: 700; font-size: 0.75rem; cursor: pointer; color: var(--text-main);
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-action:hover { transform: translateY(-2px); }
+    .btn-action:active { transform: translateY(0); }
+    .btn-action:disabled { opacity: 0.5; cursor: default; transform: none; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent-purple); outline-offset: 2px; }
+    .btn-step { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; border: none; box-shadow: 0 4px 12px var(--accent-purple-glow); }
+    .btn-play { background: linear-gradient(135deg, #059669, #10b981); color: white; border: none; box-shadow: 0 4px 12px var(--accent-emerald-glow); }
+    .btn-danger { background: linear-gradient(135deg, #e11d48, #f43f5e); color: white; border: none; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.22); }
+    .btn-subtle { background: rgba(255, 255, 255, 0.6); color: var(--text-main); }
+    .btn-subtle:hover { background: rgba(255, 255, 255, 0.85); }
+    .btn-inline { width: auto; height: 32px; padding: 0 0.9rem; font-size: 0.72rem; }
+
+    .slider-container {
+      display: flex; flex-direction: column; gap: 0.4rem; background: rgba(255, 255, 255, 0.35);
+      padding: 0.7rem 0.6rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+    .field-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-align: center; letter-spacing: 0.03em; }
+    .k-input-box {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 800; color: var(--accent-purple);
+      background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(124, 58, 237, 0.3); padding: 0.2rem; border-radius: 6px;
+      width: 100%; text-align: center; outline: none;
+    }
+    textarea.k-input-box { text-align: left; font-size: 0.74rem; font-weight: 600; color: var(--text-main); min-height: 92px; resize: vertical; padding: 0.4rem; line-height: 1.4; font-family: 'Inter', sans-serif; }
+    select.k-input-box { font-size: 0.74rem; padding: 0.3rem; cursor: pointer; }
+    .idx-row { display: grid; grid-template-columns: 28px 1fr 28px 28px; gap: 0.25rem; }
+    .idx-row .btn-action { height: 28px; padding: 0; }
+    .side-note { font-size: 0.66rem; color: var(--text-dim); text-align: center; line-height: 1.35; }
+
+    .spaces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; text-align: center; }
+    .spaces div { background: rgba(255, 255, 255, 0.45); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 10px; padding: 0.35rem 0.2rem; font-size: 0.6rem; font-weight: 700; color: var(--text-muted); }
+    .spaces b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.86rem; color: var(--accent-purple); }
+
+    .btn-drawer-toggle { width: 100%; height: 40px; background: rgba(124, 58, 237, 0.12); color: var(--accent-purple); border: 1px solid rgba(124, 58, 237, 0.25); font-size: 0.78rem; }
+
+    .stage-area {
+      position: absolute; top: 6.8rem; left: calc(1.5rem + 230px + 1.5rem); right: 1.5rem; bottom: 1.4rem; z-index: 5;
+      display: flex; flex-direction: column; gap: 0.9rem;
+    }
+    .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; flex: 0 0 auto; }
+    .node {
+      background: rgba(255, 255, 255, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 14px; padding: 0.55rem 0.7rem; cursor: pointer; text-align: left;
+      font-family: inherit; color: inherit; min-width: 0;
+      box-shadow: 0 10px 24px rgba(124, 58, 237, 0.08); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+    .node:hover { transform: translateY(-2px); }
+    .node .n-tag { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+    .node .n-name { font-size: 0.84rem; font-weight: 800; margin: 0.1rem 0; line-height: 1.2; }
+    .node .n-val { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .node.active { border-color: var(--accent-emerald); box-shadow: 0 0 0 4px var(--accent-emerald-glow), 0 16px 30px rgba(5, 150, 105, 0.18); }
+
+    .detail {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 18px; padding: 1.2rem 1.5rem 1.6rem; box-shadow: 0 16px 36px rgba(124, 58, 237, 0.14);
+    }
+    .detail section { display: none; }
+    .detail section.on { display: block; }
+    .d-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+    .d-tag { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-purple); }
+    .d-title { font-size: 1.15rem; font-weight: 800; margin: 0.1rem 0 0.4rem; }
+    .d-sub { font-size: 0.86rem; font-weight: 800; margin: 1.3rem 0 0.3rem; padding-top: 0.9rem; border-top: 1px solid rgba(203, 213, 225, 0.6); color: var(--text-main); }
+    .d-sub.first { border-top: none; padding-top: 0; margin-top: 0.8rem; }
+    .d-mini { font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin: 0.7rem 0 0.25rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .detail p { font-size: 0.85rem; line-height: 1.55; color: var(--text-muted); max-width: 95ch; margin: 0.35rem 0; }
+    .detail p b, .detail li b { color: var(--text-main); }
+    .detail ul, .detail ol { padding-left: 1.2rem; font-size: 0.84rem; line-height: 1.55; color: var(--text-muted); max-width: 95ch; }
+    .detail li { margin: 0.25rem 0; }
+
+    .chip { display: inline-block; font-size: 0.66rem; font-weight: 800; border-radius: 9999px; padding: 0.12rem 0.55rem; margin: 0 0.2rem 0.2rem 0; color: white; white-space: nowrap; }
+    .chip.ecc { background: var(--c-ecc); } .chip.caesar { background: var(--c-caesar); } .chip.cmp { background: var(--c-cmp); }
+    .chip.bayes { background: var(--c-bayes); } .chip.atk { background: var(--c-atk); } .chip.ph { background: var(--c-ph); } .chip.enc { background: #64748b; }
+
+    .val {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--text-main); background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(203, 213, 225, 0.6); border-radius: 8px; padding: 0.45rem 0.65rem; margin: 0.4rem 0; word-break: break-all; line-height: 1.6;
+    }
+    .val .lbl { display: block; font-family: 'Inter', sans-serif; font-size: 0.68rem; font-weight: 700; color: var(--text-dim); word-break: normal; }
+    .msg {
+      font-size: 0.86rem; line-height: 1.5; background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(203, 213, 225, 0.6);
+      border-left: 4px solid var(--accent-purple); border-radius: 8px; padding: 0.6rem 0.85rem; margin: 0.4rem 0; overflow-wrap: anywhere; white-space: pre-wrap;
+    }
+    .msg.caesar { border-left-color: var(--c-caesar); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+    .msg.bad { border-left-color: var(--c-atk); font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; }
+    .log {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; line-height: 1.6; color: var(--text-main);
+      background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(203, 213, 225, 0.7); border-radius: 10px;
+      padding: 0.8rem 1rem; margin: 0.5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto;
+    }
+    .log .h { color: var(--accent-purple); font-weight: 700; }
+    .log .ok { color: var(--accent-emerald); font-weight: 700; }
+    .log .er { color: var(--c-atk); font-weight: 700; }
+    .log .dim { color: #94a3b8; }
+    .fade { color: #a0aec0; }
+    .mark { background: rgba(5, 150, 105, 0.16); color: #065f46; border-radius: 3px; padding: 0 2px; }
+    .muted { color: var(--text-muted); font-size: 0.8rem; }
+    .good { color: var(--accent-emerald); font-weight: 700; } .bad { color: #e11d48; font-weight: 700; } .warn { color: #d97706; font-weight: 700; }
+    .note { font-size: 0.8rem; line-height: 1.5; background: rgba(124, 58, 237, 0.07); border: 1px solid rgba(124, 58, 237, 0.2); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.6rem 0; color: var(--text-muted); max-width: 95ch; }
+    .note b { color: var(--text-main); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+    .row label { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 0.35rem; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .found { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 0.95rem; color: white; background: linear-gradient(135deg, #059669, #10b981); border-radius: 9px; padding: 0.25rem 0.7rem; }
+
+    .report-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; background: rgba(255, 255, 255, 0.8); border-radius: 10px; overflow: hidden; margin: 0.4rem 0; }
+    .report-table th { background: rgba(124, 58, 237, 0.12); color: var(--accent-purple); padding: 0.45rem; font-weight: 700; text-align: left; border-bottom: 1px solid rgba(203, 213, 225, 0.8); }
+    .report-table td { padding: 0.4rem 0.45rem; border-bottom: 1px solid rgba(241, 245, 249, 0.9); vertical-align: top; color: var(--text-muted); }
+    .report-table td b { color: var(--text-main); }
+    .report-table td.m, .report-table th.m { font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+    .report-table td.c, .report-table th.c { text-align: center; }
+    .report-table td.txt { font-family: 'JetBrains Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 45%; }
+    .report-table tr.sel td { background: rgba(5, 150, 105, 0.1); }
+    .report-table td.hit { background: rgba(5, 150, 105, 0.16); color: #065f46; font-weight: 700; }
+    .report-table td.miss { background: rgba(225, 29, 72, 0.08); color: #9f1239; font-weight: 700; }
+    .report-table.alpha td, .report-table.alpha th { font-family: 'JetBrains Mono', monospace; text-align: center; padding: 0.3rem 0.1rem; }
+    .report-table.alpha th { text-align: left; padding-left: 0.5rem; font-family: 'Inter', sans-serif; width: 4.2rem; }
+    .scroll { overflow-x: auto; }
+    .tbl-scroll { max-height: 360px; overflow-y: auto; }
+
+    .param-input-box {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700; color: var(--text-main); background: white;
+      border: 1px solid rgba(124, 58, 237, 0.3); padding: 0.35rem 0.5rem; border-radius: 6px; width: 100%; outline: none;
+    }
+    input.param-input-box[type=number] { width: 90px; }
+    textarea.param-input-box { resize: vertical; font-weight: 500; line-height: 1.45; }
+
+    .kpi { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.4rem; margin: 0.5rem 0; }
+    .kpi div { background: rgba(124, 58, 237, 0.05); border: 1px solid rgba(124, 58, 237, 0.15); border-radius: 10px; padding: 0.35rem 0.55rem; font-size: 0.66rem; color: var(--text-muted); }
+    .kpi b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent-purple); overflow-wrap: anywhere; }
+
+    .bars { display: flex; align-items: flex-end; gap: 2px; height: 100px; border-bottom: 2px solid #cbd5e1; padding-top: 10px; }
+    .bc { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+    .bar { width: 100%; max-width: 16px; background: linear-gradient(to top, #7c3aed, #4f46e5); border-radius: 3px 3px 0 0; min-height: 1px; }
+    .bar.alt { background: linear-gradient(to top, #0284c7, #38bdf8); }
+    .bar.amber { background: linear-gradient(to top, #d97706, #fbbf24); }
+    .bar.best { background: linear-gradient(to top, #059669, #34d399); }
+    .bar.cred { background: linear-gradient(to top, #6ee7b7, #a7f3d0); }
+    .bn { font-family: 'JetBrains Mono', monospace; font-size: 0.55rem; color: var(--text-muted); }
+    .bl2 { display: flex; gap: 2px; } .bl2 .bn { flex: 1; text-align: center; min-width: 0; }
+
+    .progress { height: 8px; background: rgba(203, 213, 225, 0.6); border-radius: 9999px; overflow: hidden; margin: 0.5rem 0; }
+    .progress div { height: 100%; width: 0; background: linear-gradient(90deg, #7c3aed, #4f46e5); transition: width 0.1s linear; }
+
+    details.more { margin-top: 0.7rem; }
+    details.more summary { cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--accent-purple); }
+    details.more[open] summary { margin-bottom: 0.4rem; }
+
+    .drawer-overlay {
+      position: absolute; top: 0; right: -620px; width: 580px; max-width: 100vw; height: 100%; z-index: 30;
+      background: rgba(255, 255, 255, 0.88);
+      border-left: 1px solid var(--glass-border); box-shadow: -15px 0 40px rgba(147, 197, 253, 0.3);
+      transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1); padding: 2rem 1.75rem; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 1.5rem;
+    }
+    .drawer-overlay.open { right: 0; }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(203, 213, 225, 0.5); padding-bottom: 0.8rem; }
+    .drawer-title { font-size: 1.2rem; font-weight: 800; color: var(--text-main); }
+    .btn-close { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(203, 213, 225, 0.8); background: rgba(255, 255, 255, 0.9); font-weight: 800; cursor: pointer; flex: none; }
+    .drawer-card {
+      background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 16px; padding: 1.1rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02); display: flex; flex-direction: column; gap: 0.7rem;
+    }
+    .drawer-card-title { font-size: 0.82rem; font-weight: 800; text-transform: uppercase; color: var(--accent-purple); letter-spacing: 0.05em; }
+    .discussion-text { font-size: 0.82rem; line-height: 1.55; color: var(--text-muted); }
+    .discussion-text b, .discussion-text strong { color: var(--text-main); }
+    .discussion-text ul { padding-left: 1.1rem; } .discussion-text li { margin: 0.3rem 0; }
+    .formula { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: var(--text-main); background: rgba(124, 58, 237, 0.07); border-radius: 6px; padding: 0.1rem 0.4rem; white-space: nowrap; }
+
+    .timeline { list-style: none; margin-left: 3.6rem; border-left: 2px solid rgba(124, 58, 237, 0.4); }
+    .timeline li { position: relative; padding: 0 0 0.7rem 0.9rem; font-size: 0.78rem; line-height: 1.45; color: var(--text-muted); }
+    .timeline li::before { content: ''; position: absolute; left: -7px; top: 0.3rem; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-purple); }
+    .timeline li.ctx::before { background: white; border: 2px solid #a5b4fc; width: 8px; height: 8px; }
+    .timeline .yr { position: absolute; left: -3.7rem; top: 0.05rem; width: 3.1rem; text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 800; color: var(--text-main); }
+    .timeline li.ctx .yr { font-weight: 500; color: var(--text-dim); }
+
+    @media (max-width: 1250px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 900px) {
+      body, html { overflow: auto; height: auto; }
+      #app-container { height: auto; overflow: visible; display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
+      header { position: static; transform: none; width: 100%; grid-template-columns: 1fr; text-align: center; padding: 0.8rem 1rem; gap: 0.5rem; }
+      .header-title { white-space: normal; } .header-formula { justify-self: center; white-space: normal; }
+      .side-deck { position: static; width: 100%; height: auto; }
+      .stage-area { position: static; }
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .detail { overflow: visible; padding: 1rem; }
+      .grid2, .grid3 { grid-template-columns: 1fr; }
+      .drawer-overlay { position: fixed; padding: 1.2rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+    .steps { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .node { padding: 0.5rem 0.6rem; }
+    .node .n-name { font-size: 0.8rem; }
+    input[type=range] { width: 100%; accent-color: var(--accent-purple); cursor: pointer; }
+    .val-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.68rem; font-weight: 700; color: var(--text-muted); }
+    .val-row b { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--accent-purple); }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+    .seg button, .tab {
+      height: 30px; border-radius: 9px; border: 1px solid rgba(124, 58, 237, 0.25); background: rgba(255, 255, 255, 0.75);
+      font-family: 'Inter', sans-serif; font-weight: 700; font-size: 0.72rem; color: var(--text-main); cursor: pointer; padding: 0 0.7rem;
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s;
+    }
+    .seg button:hover, .tab:hover { transform: translateY(-1px); }
+    .seg button.on, .tab.on { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; border-color: transparent; box-shadow: 0 4px 12px var(--accent-purple-glow); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0; align-items: center; }
+    .tabs .lbl { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-right: 0.2rem; }
+    .presets { display: grid; gap: 0.3rem; }
+    .presets .btn-action { height: 30px; font-size: 0.68rem; justify-content: flex-start; padding: 0 0.6rem; }
+    .presets .btn-action b { font-family: 'JetBrains Mono', monospace; color: var(--accent-purple); margin-left: auto; font-size: 0.64rem; }
+    .num-row { display: grid; grid-template-columns: 1fr 28px; gap: 0.25rem; }
+    .num-row .btn-action { height: 28px; padding: 0; }
+
+    .chart { background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(203, 213, 225, 0.7); border-radius: 12px; padding: 0.35rem 0.4rem 0.2rem; margin: 0.45rem 0; }
+    .chart svg { display: block; width: 100%; height: auto; }
+    .chart-title { font-size: 0.78rem; font-weight: 800; color: var(--text-main); margin: 0.6rem 0 0.1rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.7rem; color: var(--text-muted); margin: 0.15rem 0 0.2rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+    .legend i.box { height: 10px; width: 14px; border-radius: 3px; }
+    .legend i.dash { height: 0; border-top: 2px dashed; background: none !important; }
+
+    .card2 { background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(203, 213, 225, 0.6); border-radius: 14px; padding: 0.8rem 0.95rem; }
+    .card2 h4 { font-size: 0.86rem; font-weight: 800; margin-bottom: 0.25rem; color: var(--text-main); }
+    .card2 p, .card2 li { font-size: 0.8rem !important; }
+    .card2 .big { font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 700; color: var(--accent-purple); margin: 0.2rem 0 0.35rem; }
+    .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.6rem 0; }
+    .trio div { background: rgba(124, 58, 237, 0.06); border: 1px solid rgba(124, 58, 237, 0.18); border-radius: 12px; padding: 0.55rem 0.7rem; }
+    .trio span { display: block; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+    .trio strong { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; color: var(--text-main); margin: 0.15rem 0; }
+    .trio small { font-size: 0.72rem; color: var(--text-muted); }
+    .trio .S { border-color: rgba(217, 119, 6, 0.35); background: rgba(217, 119, 6, 0.07); }
+    .trio .A { border-color: rgba(2, 132, 199, 0.35); background: rgba(2, 132, 199, 0.07); }
+    .trio .Z { border-color: rgba(124, 58, 237, 0.35); background: rgba(124, 58, 237, 0.07); }
+    .chip.s { background: #d97706; } .chip.a { background: #0284c7; } .chip.z { background: #7c3aed; } .chip.g { background: #059669; } .chip.r { background: #e11d48; }
+    .busy { font-size: 0.66rem; color: var(--text-dim); text-align: center; min-height: 0.9rem; }
+
+    @media (max-width: 1250px) { .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .trio { grid-template-columns: 1fr; } }
+    .steps { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+    @media (max-width: 1250px) { .steps { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+    .dice { font-size: 1.35rem; line-height: 1.5; letter-spacing: 0.05em; word-break: break-all; }
+    .dice .six { color: #e11d48; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.45rem; margin: 0.5rem 0; }
+    .tiles div { background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(203, 213, 225, 0.7); border-radius: 12px; padding: 0.45rem 0.6rem; font-size: 0.68rem; color: var(--text-muted); }
+    .tiles b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--text-main); }
+    .yes { color: #059669; font-weight: 800; } .no { color: #e11d48; font-weight: 800; }
+    @media (max-width: 900px) { .steps { grid-template-columns: 1fr !important; } }
+  </style>
+</head>
+<body>
+
+<div id="app-container">
+
+  <header>
+    <div><a class="header-badge" href="index.html" title="Back to all homeworks">◀ HMWK 8</a></div>
+    <div class="header-title">Modes of Convergence &amp; Bayesian Updating</div>
+    <div></div>
+  </header>
+
+  <div class="side-deck">
+    <div class="deck-top-section">
+      <a class="back" href="index.html">← All homeworks</a>
+
+      <div class="slider-container">
+        <span class="field-label">SEED (all simulations)</span>
+        <div class="num-row">
+          <input type="number" id="seedIn" class="k-input-box" min="0" value="1946" aria-label="Seed">
+          <button class="btn-action btn-subtle" id="seedRand" title="New random seed" aria-label="New random seed">⚄</button>
+        </div>
+        <span class="field-label">BAND ε FOR THE LLN (step 2)</span>
+        <select id="epsIn" class="k-input-box">
+          <option value="0.01">0.01</option>
+          <option value="0.02" selected>0.02</option>
+          <option value="0.05">0.05</option>
+        </select>
+      </div>
+
+      <div class="spaces" aria-label="Key numbers from the real data">
+        <div><b>0.5067</b>Kerrich heads</div>
+        <div><b id="sideZ">–</b>Weldon z</div>
+        <div><b id="sideLap">–</b>P(girl ≥ ½)</div>
+      </div>
+      <div class="side-note">Real data: Kerrich's coin (1946), Weldon's dice (1894), Paris births used by Laplace (1745–1770), the arthritis trial of homework 7.</div>
+    </div>
+  </div>
+
+  <div class="stage-area">
+    <nav class="steps" id="steps" aria-label="Sections"></nav>
+
+    <div class="detail" id="detail">
+
+      <section id="d0">
+        <div class="d-head"><div><div class="d-tag">Exercise 1 · Step 1</div><div class="d-title">Four ways a sequence of random variables can converge</div></div></div>
+        <p>A random variable is a function of the outcome ω of an experiment, so a sequence X₁, X₂, … is a sequence of functions. A sequence of numbers either converges or not, but a sequence of functions can get close to a limit X in different senses. Below, ε &gt; 0 is any fixed tolerance.</p>
+        <div class="grid2">
+          <div class="card2">
+            <h4>Almost surely (a.s.)</h4>
+            <p><span class="formula">P( lim Xₙ = X ) = 1</span></p>
+            <p><b>In words:</b> fix the outcome ω and look at the numbers X₁(ω), X₂(ω), …: with probability 1 this ordinary sequence converges. It is a statement about each <b>whole path</b>.</p>
+            <p><b>Used in:</b> the strong law of large numbers.</p>
+          </div>
+          <div class="card2">
+            <h4>In probability</h4>
+            <p><span class="formula">P( |Xₙ − X| &gt; ε ) → 0</span></p>
+            <p><b>In words:</b> at each large n, being far from X is unlikely. It looks at one n at a time, so a path is still allowed to jump away now and then, as long as these jumps become rarer.</p>
+            <p><b>Used in:</b> the weak law of large numbers, consistency of estimators.</p>
+          </div>
+          <div class="card2">
+            <h4>In mean square (L²)</h4>
+            <p><span class="formula">E[ (Xₙ − X)² ] → 0</span></p>
+            <p><b>In words:</b> the <b>average squared error</b> goes to 0. For an estimator this is the mean squared error, variance + bias², so it is the easiest mode to check: it only needs a calculation of moments.</p>
+            <p><b>Used in:</b> the L² law of large numbers, MSE of estimators.</p>
+          </div>
+          <div class="card2">
+            <h4>In distribution</h4>
+            <p><span class="formula">P(Xₙ ≤ x) → P(X ≤ x)</span> at every x where the CDF of X is continuous</p>
+            <p><b>In words:</b> only the <b>distributions</b> get close, not the values. Xₙ and X do not even need to be defined on the same experiment.</p>
+            <p><b>Used in:</b> the central limit theorem, approximate p-values and confidence intervals.</p>
+          </div>
+        </div>
+
+        <div class="d-sub">How they are related</div>
+        <div class="msg"><b>almost surely ⇒ in probability ⇒ in distribution</b> &nbsp;&nbsp; and &nbsp;&nbsp; <b>mean square ⇒ in probability</b></div>
+        <ul>
+          <li><b>Mean square ⇒ in probability</b>, by Chebyshev's (Markov's) inequality: P(|Xₙ − X| &gt; ε) ≤ E[(Xₙ − X)²] / ε².</li>
+          <li><b>Almost surely ⇒ in probability</b>: if a path converges, from some point on it stays within ε, so the probability of being outside the band at time n can only go to 0.</li>
+          <li><b>In probability ⇒ in distribution</b>; the converse is true only when the limit is a constant c. This is why the law of large numbers, whose limit is the constant μ, can be stated in either form.</li>
+        </ul>
+        <p>No other arrow holds in general. I checked this with three small examples of my own:</p>
+        <div class="scroll"><table class="report-table">
+          <thead><tr><th>example</th><th class="c">a.s.</th><th class="c">in prob.</th><th class="c">L²</th><th class="c">in distr.</th></tr></thead>
+          <tbody>
+            <tr><td><b>Lamp A</b>: on day n a lamp blinks (Xₙ = 1) with probability 1/n, independently</td><td class="c no">no</td><td class="c yes">yes</td><td class="c yes">yes</td><td class="c yes">yes</td></tr>
+            <tr><td><b>Lamp B</b>: the same, with probability 1/n²</td><td class="c yes">yes</td><td class="c yes">yes</td><td class="c yes">yes</td><td class="c yes">yes</td></tr>
+            <tr><td><b>Shrinking Pareto</b>: Yₙ = X / n with X Pareto (α = 1.5): finite mean, infinite variance</td><td class="c yes">yes</td><td class="c yes">yes</td><td class="c no">no</td><td class="c yes">yes</td></tr>
+            <tr><td><b>New coin every day</b>: Cₙ are independent fair coins (0/1), limit C = another fair coin</td><td class="c no">no</td><td class="c no">no</td><td class="c no">no</td><td class="c yes">yes</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li><b>The two lamps.</b> In both cases P(Xₙ = 1) and E[Xₙ²] go to 0, so both converge to 0 in probability and in mean square. The difference is in the paths, and it can be computed exactly because the products telescope. For lamp A the probability of <b>no</b> blink from day m + 1 to day M is ∏(1 − 1/k) = m / M, which goes to 0 as M grows: whatever m is, the lamp will certainly blink again, so no path ever settles at 0. For lamp B the probability of no blink after day m is ∏(1 − 1/k²) = m / (m + 1), so a blink after day m has probability 1/(m + 1) → 0: almost every path eventually stays dark. The two sums Σ 1/n = ∞ and Σ 1/n² &lt; ∞ make the whole difference (Borel–Cantelli lemmas).</li>
+          <li><b>Shrinking Pareto.</b> For every outcome X is a fixed finite number, so X / n → 0 on every path. But E[(X/n)²] = E[X²] / n² is infinite for every n: rare huge values of X spoil the mean square.</li>
+          <li><b>New coins.</b> Every Cₙ has exactly the same distribution as C, so convergence in distribution is automatic, but P(|Cₙ − C| = 1) = ½ for every n: the values never get close.</li>
+        </ul>
+        <div class="chart-title">Lamp A (top) and lamp B (bottom): 12 simulated paths each, one dot per blink, days 1 to 10,000 (log scale)</div>
+        <div class="chart" id="chLamps"></div>
+        <div class="note" id="lampNote"></div>
+      </section>
+
+      <section id="d1">
+        <div class="d-head"><div><div class="d-tag">Exercise 1 · Step 2</div><div class="d-title">The law of large numbers on a real coin</div></div></div>
+        <p>Let X₁, X₂, … be independent and identically distributed with mean μ and variance σ², and X̄ₙ = (X₁ + … + Xₙ)/n. For a coin, Xᵢ = 1 for heads, μ = p and X̄ₙ = p̂ₙ is the proportion of heads. The same limit holds in three modes:</p>
+        <div class="trio">
+          <div class="A"><span>L² law</span><strong>E[(X̄ₙ − μ)²] = σ²/n → 0</strong><small>the variance of a mean of independent terms</small></div>
+          <div class="S"><span>Weak law</span><strong>P(|X̄ₙ − μ| &gt; ε) → 0</strong><small>from the line on the left and Chebyshev: ≤ σ²/(nε²)</small></div>
+          <div class="Z"><span>Strong law</span><strong>P(X̄ₙ → μ) = 1</strong><small>every single long run settles at μ (needs only a finite mean)</small></div>
+        </div>
+        <p>The strong law is what makes it reasonable to read a probability as the long-run frequency of <i>one</i> sequence of trials. During the Second World War the mathematician <b>John Kerrich</b>, interned in Denmark, tossed a coin 10,000 times together with Eric Christensen and recorded the number of heads along the way. He obtained 5,067 heads. His published counts are below, together with 20 simulated "other Kerrichs" tossing a fair coin.</p>
+        <div class="legend"><span><i style="background:#0f172a"></i>Kerrich's real tosses</span><span><i style="background:#94a3b8"></i>simulated fair coins</span><span><i class="box" style="background:rgba(5,150,105,.18)"></i>band ½ ± ε</span></div>
+        <div class="chart" id="chKer"></div>
+        <p>Every path wanders a lot at the beginning and then enters the band and stays there: this is the strong law seen on single paths. The weak law and the L² law are statements about many experiments at a fixed n, so I simulated 1,000 complete experiments of 10,000 tosses.</p>
+        <div class="scroll"><table class="report-table">
+          <thead><tr><th class="m c">n</th><th class="m c">Kerrich p̂ₙ</th><th class="m c">|p̂ₙ − ½|</th><th class="m c">sim: share with |p̂ₙ − ½| &gt; ε</th><th class="m c">Chebyshev bound</th><th class="m c">normal approx.</th><th class="m c">sim: mean squared error</th><th class="m c">theory 1/(4n)</th></tr></thead>
+          <tbody id="kerBody"></tbody>
+        </table></div>
+        <div class="note" id="kerNote"></div>
+      </section>
+
+      <section id="d2">
+        <div class="d-head"><div><div class="d-tag">Exercise 1 · Step 3</div><div class="d-title">The central limit theorem on real dice</div></div></div>
+        <p>The law of large numbers says that X̄ₙ − μ → 0, so it says nothing about the <i>size</i> or the <i>shape</i> of the error. The central limit theorem looks at the error magnified by √n: if 0 &lt; σ² &lt; ∞,</p>
+        <div class="msg"><b>Zₙ = (X₁ + … + Xₙ − nμ) / (σ√n) = √n (X̄ₙ − μ) / σ → N(0, 1) &nbsp; in distribution</b></div>
+        <p>This convergence is only in distribution: Zₙ and Z₂ₙ share half of their observations but are not close to each other, so Zₙ does not settle at any value. What converges are probabilities such as P(Zₙ ≤ 1.96) → 0.975, and that is exactly what confidence intervals and tests need.</p>
+        <div class="d-sub first">Weldon's dice</div>
+        <p>In 1894 the biologist <b>W. F. R. Weldon</b> threw 12 dice 26,306 times and counted, each time, how many dice showed a 5 or a 6. Karl Pearson used these counts in 1900 in the paper that introduced the χ² goodness-of-fit test. Each count is a sum of 12 independent Bernoulli variables with p = 1/3, so it is Binomial(12, 1/3), with mean 4 and variance 12 · ⅓ · ⅔ = 8/3; the CLT says it should already look like a normal curve.</p>
+        <div class="legend"><span><i class="box" style="background:#7c3aed"></i>observed (Weldon)</span><span><i class="box" style="background:#d97706"></i>Binomial(12, 1/3)</span><span><i style="background:#e11d48"></i>normal N(4, 8/3)</span></div>
+        <div class="chart" id="chWel"></div>
+        <div class="scroll"><table class="report-table" id="welTable"></table></div>
+        <div class="note" id="welNote"></div>
+
+        <div class="d-sub">From one die to many: watching the CLT happen</div>
+        <p>Here I simulate 20,000 sums of n dice, standardise each one into Zₙ, and compare the histogram with the N(0, 1) density. The score can be the face of the die (a symmetric variable) or just "is it a six?" (0 or 1, a very skewed variable).</p>
+        <div class="row">
+          <label>score <select id="cltVar" class="param-input-box" style="width:auto"><option value="face" selected>face of the die (1–6)</option><option value="six">is it a six? (0/1)</option></select></label>
+          <label>dice per sum n <select id="cltN" class="param-input-box" style="width:auto"><option>1</option><option selected>2</option><option>5</option><option>10</option><option>30</option><option>100</option></select></label>
+        </div>
+        <div class="tiles" id="cltTiles"></div>
+        <div class="legend"><span><i class="box" style="background:rgba(124,58,237,.55)"></i>histogram of Zₙ</span><span><i style="background:#e11d48"></i>N(0, 1) density</span></div>
+        <div class="chart" id="chClt"></div>
+        <div class="note" id="cltNote"></div>
+      </section>
+
+      <section id="d3">
+        <div class="d-head"><div><div class="d-tag">Exercise 1 · Step 4</div><div class="d-title">Why √n?</div></div></div>
+        <p>Everything comes from one formula, the variance of a sum:</p>
+        <div class="msg"><b>Var(X₁ + … + Xₙ) = Σᵢ Var(Xᵢ) + 2 Σᵢ&lt;ⱼ Cov(Xᵢ, Xⱼ)</b></div>
+        <p>If the terms are <b>independent</b> (uncorrelated is enough) all the covariances are 0 and the variance is <b>additive</b>: Var(Sₙ) = nσ². Variances add, so standard deviations, which measure the fluctuations in the units of the data, grow only like the square root:</p>
+        <div class="trio">
+          <div class="A"><span>sum</span><strong>sd(Sₙ) = σ √n</strong><small>grows, but slower than n</small></div>
+          <div class="S"><span>mean</span><strong>sd(X̄ₙ) = σ / √n</strong><small>the standard error</small></div>
+          <div class="Z"><span>CLT scale</span><strong>sd(√n (X̄ₙ − μ)) = σ</strong><small>constant: neither 0 nor ∞</small></div>
+        </div>
+        <p>Dividing Sₙ − nμ by nᵃ gives variance σ² n¹⁻²ᵃ: with a = 1 it goes to 0 (the law of large numbers), with a &lt; ½ it explodes, and a = ½ is the only power that keeps it fixed, which is why the CLT uses √n. Independent errors partly cancel: some are positive, some negative, so the sum of n errors grows like √n and not like n.</p>
+        <div class="d-sub">Kerrich's coin again: the difference grows, the proportion shrinks</div>
+        <p>A common misunderstanding of the "law of averages" is that the number of heads should catch up with the number of tails. Kerrich's real data show the opposite, exactly as √n predicts: the <i>difference</i> heads − n/2 tends to grow like √n/2, while the <i>proportion</i> error shrinks like 1/(2√n).</p>
+        <div class="scroll"><table class="report-table">
+          <thead><tr><th class="m c">n</th><th class="m c">heads − n/2</th><th class="m c">typical size √n / 2</th><th class="m c">p̂ₙ − ½</th><th class="m c">typical size 1 / (2√n)</th></tr></thead>
+          <tbody id="sqrtBody"></tbody>
+        </table></div>
+
+        <div class="d-sub">What independence is worth: the lazy recorder</div>
+        <p>To see the role of independence I imagined a lazy assistant who, instead of rolling the die n times, rolls it n/k times and writes down each result k times. Every recorded value is still a fair die roll with σ² = 35/12, but now blocks of k values are perfectly correlated, the covariances are not 0, and the variance of the mean becomes k σ²/n. The n values are worth only <b>n/k</b> independent rolls.</p>
+        <div class="row"><button class="btn-action btn-step btn-inline" id="btnLazy">▶ Simulate (1,000 samples per point)</button></div>
+        <div class="legend" id="lazyLegend"></div>
+        <div class="chart" id="chLazy"></div>
+        <div class="tiles" id="lazyTiles"></div>
+        <div class="note" id="lazyNote"></div>
+
+        <div class="d-sub">√n in statistical inference</div>
+        <ul>
+          <li><b>Standard errors and intervals.</b> A proportion estimated from N independent trials has standard error √(p(1 − p)/N), and a 95% interval is p̂ ± 1.96 · SE. To halve the error you need <b>four</b> times the data.</li>
+          <li><b>Weldon's dice were not perfect.</b> His 26,306 throws contain N = <span id="wN"></span> single dice and <span id="wS"></span> fives or sixes: p̂ = <span id="wP"></span>. With so many dice the standard error is only <span id="wSE"></span>, and p̂ is <b><span id="wZ"></span> standard errors</b> above 1/3. A bias of half a percentage point is invisible in a few hundred throws but impossible to hide in 315,672 dice. In 2009 Zacariah Labby repeated the experiment with a machine and got p̂ = <span id="lP"></span>, only <span id="lZ"></span> standard errors from 1/3, so his dice look fair.</li>
+          <li><b>How many dice would Weldon have needed?</b> To make a bias d appear at about 2 standard errors, N ≈ 4 p(1 − p) / d². For his bias d = <span id="wD"></span> this is about <span id="wNeed"></span> dice, roughly <span id="wThrows"></span> throws of 12.</li>
+          <li><b>De Moivre's equation.</b> Howard Wainer called σ/√n "the most dangerous equation", because ignoring it leads to wrong conclusions: small schools appear both at the top and at the bottom of rankings of average test scores, and rural counties with few inhabitants show both the highest and the lowest cancer rates, simply because averages over few people vary more.</li>
+        </ul>
+      </section>
+
+      <section id="d4">
+        <div class="d-head"><div><div class="d-tag">Exercise 2 · Step 5</div><div class="d-title">Conditional probability and Bayes' theorem</div></div></div>
+        <div class="grid2">
+          <div class="card2">
+            <h4>In probability theory</h4>
+            <p>For P(B) &gt; 0, <span class="formula">P(A | B) = P(A ∩ B) / P(B)</span>: once we know B happened, we keep only the outcomes in B and rescale them so that they sum to 1. Two rules follow:</p>
+            <p>multiplication rule <span class="formula">P(A ∩ B) = P(A | B) P(B)</span></p>
+            <p>total probability <span class="formula">P(A) = Σⱼ P(A | Bⱼ) P(Bⱼ)</span> for a partition B₁, …, Bₖ.</p>
+            <p>Independence, the topic of homework 7, is the special case P(A | B) = P(A).</p>
+          </div>
+          <div class="card2">
+            <h4>In statistics</h4>
+            <p>A statistical model is a family of distributions of the data that depend on a parameter θ, written f(x | θ). Read as a function of θ with the observed data x held fixed, it is the <b>likelihood</b> L(θ) = f(x | θ): it says how well each value of θ explains the data. It is not a distribution for θ and does not have to integrate to 1.</p>
+            <p>Frequentist inference stops here and treats θ as fixed but unknown. Bayesian inference also gives θ a distribution and then conditions in the opposite direction, from the data to θ.</p>
+          </div>
+        </div>
+        <div class="d-sub">Bayes' theorem</div>
+        <p>Writing P(A ∩ B) in both orders, P(B | A) P(A) = P(A | B) P(B), and dividing:</p>
+        <div class="msg"><b>P(H | data) = P(data | H) · P(H) / P(data)</b> &nbsp;&nbsp; and for a parameter &nbsp;&nbsp; <b>π(θ | x) = f(x | θ) π(θ) / ∫ f(x | t) π(t) dt &nbsp; ∝ &nbsp; likelihood × prior</b></div>
+        <div class="trio">
+          <div class="S"><span>Prior π(θ)</span><strong>before the data</strong><small>what is known or believed about θ: past studies, physical facts, or a deliberately vague choice</small></div>
+          <div class="A"><span>Likelihood f(x | θ)</span><strong>what the data say</strong><small>through the model; the only way the data enter</small></div>
+          <div class="Z"><span>Posterior π(θ | x)</span><strong>after the data</strong><small>prior × likelihood, rescaled to total 1</small></div>
+        </div>
+        <p>For two hypotheses the update is a single multiplication: <b>posterior odds = likelihood ratio × prior odds</b>. With independent observations it can be repeated one observation at a time, and the posterior after one observation is the prior for the next. The final result does not depend on the order or on how the data are grouped. This is why updating is central to Bayesian inference: one rule turns "what I knew" plus "what I saw" into "what I know now", and every Bayesian answer (an estimate, an interval, the probability of a hypothesis) is read from the posterior.</p>
+
+        <div class="d-sub">An example with a loaded die</div>
+        <p>A box contains 6 dice that look identical: 5 are fair and 1 is loaded, with P(6) = ½ and probability 1/10 for each other face. I take one die at random and roll it. After each roll the likelihood ratio of "loaded" against "fair" is <b>(1/2)/(1/6) = 3</b> for a six and <b>(1/10)/(1/6) = 0.6</b> for any other face. Three people watch the same rolls with different priors:</p>
+        <ul>
+          <li><b>knows the box</b>: prior P(loaded) = 1/6, the correct one;</li>
+          <li><b>no idea</b>: prior ½;</li>
+          <li><b>sceptic</b>: prior 1/100, convinced that loaded dice are very rare.</li>
+        </ul>
+        <div class="row">
+          <button class="btn-action btn-play btn-inline" id="btnPick">⟲ Take a new die</button>
+          <button class="btn-action btn-step btn-inline" id="btnRoll1">Roll once</button>
+          <button class="btn-action btn-step btn-inline" id="btnRoll10">Roll 10 times</button>
+          <button class="btn-action btn-subtle btn-inline" id="btnReveal">Reveal the die</button>
+          <span class="muted" id="revealTxt"></span>
+        </div>
+        <div class="dice" id="diceOut"></div>
+        <div class="legend"><span><i style="background:#059669"></i>knows the box (1/6)</span><span><i style="background:#0284c7"></i>no idea (1/2)</span><span><i style="background:#e11d48"></i>sceptic (1/100)</span></div>
+        <div class="chart" id="chDie"></div>
+        <div class="scroll"><table class="report-table" id="dieTable"></table></div>
+        <div class="note" id="dieNote"></div>
+      </section>
+
+      <section id="d5">
+        <div class="d-head"><div><div class="d-tag">Exercise 2 · Step 6</div><div class="d-title">Bayes on real data: births in Paris and the arthritis trial</div></div></div>
+        <div class="d-sub first">Laplace and the births in Paris (a lot of data)</div>
+        <p>One of the first Bayesian analyses of real data is by <b>Pierre-Simon Laplace</b>. In Paris, from 1745 to 1770, <b>251,527 boys and 241,945 girls</b> were baptised. With θ = probability that a newborn is a girl, the likelihood is binomial, L(θ) ∝ θ²⁴¹⁹⁴⁵ (1 − θ)²⁵¹⁵²⁷. Laplace used a flat prior: then the posterior is a Beta distribution, because the Beta(a, b) prior ∝ θᵃ⁻¹(1 − θ)ᵇ⁻¹ multiplied by the likelihood is again of the same form:</p>
+        <div class="msg"><b>prior Beta(a, b) &nbsp; + &nbsp; k girls out of N births &nbsp; ⇒ &nbsp; posterior Beta(a + k, b + N − k)</b></div>
+        <p>He asked how probable it is that girls are at least as likely as boys, P(θ ≥ ½ | data), and found about 1.15 × 10⁻⁴². I computed the same quantity with the regularized incomplete beta function, and repeated it with two priors that strongly believe in θ = ½:</p>
+        <div class="scroll"><table class="report-table">
+          <thead><tr><th>prior</th><th class="m c">prior weight (births)</th><th class="m c">posterior mean</th><th class="m c">95% credible interval</th><th class="m c">P(θ ≥ ½ | data)</th></tr></thead>
+          <tbody id="lapBody"></tbody>
+        </table></div>
+        <div class="legend"><span><i style="background:#7c3aed"></i>flat prior</span><span><i style="background:#d97706"></i>Beta(1000, 1000)</span><span><i style="background:#e11d48"></i>Beta(100000, 100000)</span><span><i class="dash" style="color:#0f172a"></i>θ = ½</span></div>
+        <div class="chart" id="chLap"></div>
+        <div class="note" id="lapNote"></div>
+
+        <div class="d-sub">The arthritis trial (little data)</div>
+        <p>In the double-blind trial analysed in homework 7, <b>21 of the 41 treated patients</b> had a marked improvement (16 of 27 women, 5 of 14 men), against <b>7 of the 43</b> who received the placebo. Let θ be the probability of a marked improvement with the treatment. Here n is small, so the prior matters. I compare four priors; for the placebo rate I always use the flat prior, which gives Beta(8, 37).</p>
+        <div class="row">
+          <label>prior for θ <select id="artPrior" class="param-input-box" style="width:auto"></select></label>
+        </div>
+        <div class="legend"><span><i style="background:#d97706"></i>prior</span><span><i class="dash" style="color:#0284c7"></i>likelihood (rescaled)</span><span><i style="background:#7c3aed"></i>posterior, treated</span><span><i style="background:#94a3b8"></i>posterior, placebo</span></div>
+        <div class="chart" id="chArt"></div>
+        <div class="scroll"><table class="report-table">
+          <thead><tr><th>prior for θ</th><th class="m c">prior mean</th><th class="m c">prior weight</th><th class="m c">posterior</th><th class="m c">posterior mean</th><th class="m c">95% credible interval</th><th class="m c">P(θ &gt; θ_placebo)</th></tr></thead>
+          <tbody id="artBody"></tbody>
+        </table></div>
+        <div class="d-sub">Updating in two steps: first the women, then the men</div>
+        <p>To check that the posterior of one step can be the prior of the next, I update with the 27 women first and then use that posterior as the prior for the 14 men.</p>
+        <div class="scroll"><table class="report-table" id="seqTable"></table></div>
+        <div class="note" id="artNote"></div>
+      </section>
+
+      <section id="d6">
+        <div class="d-head"><div><div class="d-tag">Step 7</div><div class="d-title">Discussion and conclusions</div></div></div>
+        <div class="d-sub first">How priors and likelihoods influenced my conclusions</div>
+        <ul>
+          <li><b>The weight of the prior decides its influence.</b> A Beta(a, b) prior acts like a + b earlier observations, and the posterior mean is a weighted average: <span class="formula">(a + k)/(a + b + N) = w · a/(a + b) + (1 − w) · k/N</span> with w = (a + b)/(a + b + N). In Laplace's data N ≈ 493,000, so even a prior worth 200,000 births cannot change the conclusion; in the trial N = 41, and a prior worth 80 patients changes the estimate a lot.</li>
+          <li><b>With enough data, reasonable priors agree.</b> In the die example the three observers move towards the same answer as the rolls accumulate. The posterior shrinks at the same 1/√n rate as a frequentist standard error, because the information of independent observations adds up just like their variances (step 4).</li>
+          <li><b>The likelihood carries the model.</b> In both real examples it assumes independent observations: babies, patients, dice. If they were not independent (twins, patients treated in the same clinic, the lazy recorder of step 4) the posterior would be too narrow, for exactly the same reason as the standard error. Bayes' theorem is exact; the model it is applied to may not be.</li>
+        </ul>
+        <div class="grid2">
+          <div class="card2">
+            <h4>Advantages</h4>
+            <ul>
+              <li>The result is a distribution for θ, so "P(treatment better than placebo) ≈ 0.999" (flat prior, step 6) is a direct answer. A p-value or a confidence interval gives no probability for θ.</li>
+              <li>Prior knowledge enters openly, which helps most when data are few, like a small trial.</li>
+              <li>Updating is natural: the posterior after the women is the prior for the men, and data can be added as they arrive.</li>
+            </ul>
+          </div>
+          <div class="card2">
+            <h4>Limitations</h4>
+            <ul>
+              <li>The prior is a choice, and with few data it can change the conclusion, as the strongly sceptical prior in step 6 shows. Results should come with a comparison of several reasonable priors.</li>
+              <li>A "flat" prior is not neutral in every sense: flat on θ is not flat on, for example, θ² or the odds θ/(1 − θ).</li>
+              <li>Outside conjugate cases like Beta–binomial the posterior has no closed form and needs numerical methods.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="d-sub">Conclusions</div>
+        <ul>
+          <li>The four modes of convergence say different things: almost sure convergence is about every single path, convergence in probability about each fixed n, mean-square convergence about the average squared error, and convergence in distribution only about the distributions. Almost sure and mean-square convergence each imply convergence in probability, which implies convergence in distribution; my examples show that the other implications fail.</li>
+          <li>The law of large numbers holds almost surely, in probability and in mean square, as Kerrich's coin illustrates. The central limit theorem holds only in distribution, as Weldon's dice illustrate, and it is what gives approximate intervals and tests.</li>
+          <li>√n comes from the additivity of variance for independent terms. It explains why the difference between heads and tails grows while the proportion converges, why Weldon's large experiment could reveal a small bias, and why dependent data (the lazy recorder) are worth less than they seem.</li>
+          <li>Bayes' theorem turns a prior and a likelihood into a posterior. With Laplace's half a million births the data dominate any reasonable prior; with the 41 treated patients the prior matters and must be justified.</li>
+        </ul>
+        <div class="d-sub">Sources</div>
+        <ul>
+          <li>J. E. Kerrich (1946), <i>An Experimental Introduction to the Theory of Probability</i>, Einar Munksgaard, Copenhagen; see <a href="https://en.wikipedia.org/wiki/John_Edmund_Kerrich" target="_blank" rel="noopener">John Edmund Kerrich (Wikipedia)</a>. The counts at each checkpoint are reproduced in D. Freedman, R. Pisani and R. Purves, <i>Statistics</i>, chapter 16, and in <a href="https://beyondmicrofoundations.blogspot.com/2012/12/graphs-of-day_24.html" target="_blank" rel="noopener">this web copy of the table</a>.</li>
+          <li>K. Pearson (1900), "On the criterion that a given system of deviations…", <i>Philosophical Magazine</i> 50, 157–175: Weldon's dice; data as <a href="https://search.r-project.org/CRAN/refmans/vcd/html/WeldonDice.html" target="_blank" rel="noopener">WeldonDice in the R package vcd</a>.</li>
+          <li>Z. Labby (2009), "Weldon's dice, automated", <i>CHANCE</i> 22(4): Weldon's table and the automated repetition (<a href="https://www.gwern.net/doc/statistics/probability/2009-labby.pdf" target="_blank" rel="noopener">PDF</a>).</li>
+          <li>P.-S. Laplace (1781), "Mémoire sur les probabilités", and <i>Théorie analytique des probabilités</i> (1812), book II, chapter VI: births in Paris 1745–1770. The value 1.15 × 10⁻⁴² is discussed in <a href="https://arxiv.org/abs/1410.1450" target="_blank" rel="noopener">arXiv:1410.1450</a>.</li>
+          <li>H. Wainer (2007), "The most dangerous equation", <i>American Scientist</i> 95(3), 249–256 (<a href="https://sites.stat.washington.edu/people/peter/498.Sp16/Equation.pdf" target="_blank" rel="noopener">PDF</a>).</li>
+          <li>G. Koch and S. Edwards (1988), clinical trial of a rheumatoid arthritis treatment, data as <a href="https://search.r-project.org/CRAN/refmans/vcd/html/Arthritis.html" target="_blank" rel="noopener">Arthritis in the R package vcd</a> (homework 7).</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const sum = a => a.reduce((x, y) => x + y, 0);
+const pct = (v, d = 1) => Number.isFinite(v) ? (100 * v).toFixed(d) + '%' : '–';
+const f3 = v => Number.isFinite(v) ? v.toFixed(3) : '–';
+const f4 = v => Number.isFinite(v) ? v.toFixed(4) : '–';
+const sci = v => v === 0 ? '0' : v >= 0.001 ? v.toFixed(4) : v.toExponential(2).replace('e', ' × 10^').replace(/\^([+-]?)(\d+)/, (m, s, d) => sup(s === '-' ? '−' + d : d));
+const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '−': '⁻' };
+const sup = t => [...t].map(c => SUP[c] || c).join('');
+const big = v => v.toLocaleString('en-US');
+
+function mulberry32(a) {
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const seed = () => Math.round(Number($('seedIn').value)) || 0;
+const rng = k => mulberry32(seed() * 7919 + k);
+
+const LZ = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lgamma(z) {
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgamma(1 - z);
+  z -= 1; let x = LZ[0];
+  for (let i = 1; i < 9; i++) x += LZ[i] / (z + i);
+  const t = z + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+const lbeta = (a, b) => lgamma(a) + lgamma(b) - lgamma(a + b);
+const betaPdf = (x, a, b) => x <= 0 || x >= 1 ? 0 : Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - lbeta(a, b));
+function betacf(a, b, x) {
+  const tiny = 1e-300, qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < tiny) d = tiny;
+  d = 1 / d; let h = d;
+  for (let m = 1; m <= 200000; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + aa / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + aa / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d;
+    const del = d * c; h *= del;
+    if (Math.abs(del - 1) < 1e-15) break;
+  }
+  return h;
+}
+function betaI(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const lf = a * Math.log(x) + b * Math.log(1 - x) - lbeta(a, b);
+  return x < (a + 1) / (a + b + 2) ? Math.exp(lf) * betacf(a, b, x) / a : 1 - Math.exp(lf) * betacf(b, a, 1 - x) / b;
+}
+const betaUpper = (x, a, b) => betaI(1 - x, b, a);
+function erf(x) {
+  const s = Math.sign(x); x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  return s * (1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x));
+}
+const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+const phi = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+
+let CLIP = 0;
+function frame(o) {
+  const W = o.W || 760, H = o.H || 270, L = o.L || 56, R = 16, T = 14, B = 38;
+  const tx = v => o.xlog ? Math.log10(v) : v, ty = v => o.ylog ? Math.log10(v) : v;
+  const sx = v => L + (tx(v) - tx(o.x0)) / (tx(o.x1) - tx(o.x0)) * (W - L - R);
+  const sy = v => T + (1 - (ty(v) - ty(o.y0)) / (ty(o.y1) - ty(o.y0))) * (H - T - B);
+  let g = '';
+  for (const v of o.xt || []) g += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${H - B}" stroke="#e2e8f0"/><text x="${sx(v)}" y="${H - B + 14}" text-anchor="middle">${o.xf ? o.xf(v) : v}</text>`;
+  for (const v of o.yt || []) g += `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end">${o.yf ? o.yf(v) : v}</text>`;
+  const id = 'clip' + (++CLIP);
+  return { sx, sy, W, H, L, R, T, B,
+    svg: (inner, over = '') => `<svg viewBox="0 0 ${W} ${H}" font-family="Inter, sans-serif" font-size="11" fill="#475569">${g}<clipPath id="${id}"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath><g clip-path="url(#${id})">${inner}</g><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#cbd5e1"/>${over}<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" font-weight="700">${o.xl || ''}</text>${o.yl ? `<text transform="translate(13 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" font-weight="700">${o.yl}</text>` : ''}</svg>` };
+}
+const line = (xs, ys, F, col, w = 2, extra = '') => `<path d="${xs.map((x, i) => `${i ? 'L' : 'M'}${F.sx(x).toFixed(1)},${F.sy(ys[i]).toFixed(1)}`).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`;
+
+function lamps() {
+  const r = rng(11), M = 10000, show = 12, H = 2 * show * 13 + 70, W = 760, L = 70, R = 16;
+  const sx = n => L + Math.log10(n) / 4 * (W - L - R);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const n = 10 ** k; g += `<line x1="${sx(n)}" x2="${sx(n)}" y1="10" y2="${H - 30}" stroke="#e2e8f0"/><text x="${sx(n)}" y="${H - 16}" text-anchor="middle">${big(n)}</text>`; }
+  g += `<line x1="${sx(1000)}" x2="${sx(1000)}" y1="10" y2="${H - 30}" stroke="#0f172a" stroke-dasharray="5 4"/>`;
+  const rowY = (lamp, p) => 18 + lamp * (show * 13 + 22) + p * 13;
+  for (let p = 0; p < show; p++) {
+    for (let n = 1; n <= M; n++) {
+      const u = r();
+      if (u < 1 / n) g += `<circle cx="${sx(n).toFixed(1)}" cy="${rowY(0, p)}" r="2.6" fill="#d97706"/>`;
+      if (u < 1 / (n * n)) g += `<circle cx="${sx(n).toFixed(1)}" cy="${rowY(1, p)}" r="2.6" fill="#7c3aed"/>`;
+    }
+  }
+  g += `<text x="${L - 8}" y="${rowY(0, show / 2)}" text-anchor="end" font-weight="800" fill="#d97706">lamp A</text><text x="${L - 8}" y="${rowY(0, show / 2) + 13}" text-anchor="end" fill="#d97706">P = 1/n</text>`;
+  g += `<text x="${L - 8}" y="${rowY(1, show / 2)}" text-anchor="end" font-weight="800" fill="#7c3aed">lamp B</text><text x="${L - 8}" y="${rowY(1, show / 2) + 13}" text-anchor="end" fill="#7c3aed">P = 1/n²</text>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${rowY(0, show) + 2}" y2="${rowY(0, show) + 2}" stroke="#cbd5e1"/>`;
+  g += `<text x="${sx(1000) + 5}" y="22" fill="#0f172a" font-weight="700">day 1,000</text>`;
+  $('chLamps').innerHTML = `<svg viewBox="0 0 ${W} ${H}" font-family="Inter, sans-serif" font-size="11" fill="#475569">${g}<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle" font-weight="700">day n (log scale)</text></svg>`;
+  const r2 = rng(12), P = 1000;
+  let a = 0, b = 0, na = 0, nb = 0;
+  for (let p = 0; p < P; p++) {
+    let ba = false, bb = false;
+    for (let n = 1001; n <= M; n++) { const u = r2(); if (u < 1 / n) { na++; ba = true; if (u < 1 / (n * n)) { nb++; bb = true; } } }
+    a += ba; b += bb;
+  }
+  $('lampNote').innerHTML = `On a log scale lamp A keeps blinking at a steady pace forever, while lamp B goes dark after the first few days. Over ${big(P)} simulated paths, <b>${pct(a / P)}</b> of the A paths blink at least once between day 1,001 and day 10,000 (exact value 1 − 1000/10000 = 90%), with ${(na / P).toFixed(2)} blinks per path on average (theory Σ 1/k ≈ ln 10 ≈ 2.30). For lamp B it is <b>${b}</b> path${b === 1 ? '' : 's'} out of ${big(P)} (theory 1/1001 − 1/10001 ≈ 0.09%, about one path in a thousand). On any single late day both lamps are very likely to be dark, which is convergence in probability; only lamp B is dark from some day on, which is almost sure convergence.`;
+}
+
+const KERRICH = [[10, 4], [20, 10], [30, 17], [40, 21], [50, 25], [60, 29], [70, 32], [80, 35], [90, 40], [100, 44], [200, 98], [300, 146], [400, 199], [500, 255], [600, 312], [700, 368], [800, 413], [900, 458], [1000, 502], [2000, 1013], [3000, 1510], [4000, 2029], [5000, 2533], [6000, 3009], [7000, 3516], [8000, 4034], [9000, 4538], [10000, 5067]];
+const kerAt = n => KERRICH.find(k => k[0] === n)[1];
+function lln() {
+  const eps = Number($('epsIn').value), N = 10000, M = 1000, CH = [10, 100, 1000, 10000];
+  const grid = [...new Set(Array.from({ length: 81 }, (_, i) => Math.round(10 ** (1 + 3 * i / 80))))];
+  const r = rng(21), paths = [], at = CH.map(() => []);
+  for (let m = 0; m < M; m++) {
+    let h = 0, gi = 0, ci = 0; const row = [];
+    for (let n = 1; n <= N; n++) {
+      if (r() < 0.5) h++;
+      if (m < 20 && n === grid[gi]) { row.push(h / n); gi++; }
+      if (n === CH[ci]) { at[ci].push(h / n); ci++; }
+    }
+    if (m < 20) paths.push(row);
+  }
+  const F = frame({ x0: 10, x1: 10000, y0: 0.3, y1: 0.7, xlog: true, xt: [10, 100, 1000, 10000], yt: [0.3, 0.4, 0.5, 0.6, 0.7], xf: big, yf: v => v.toFixed(1), xl: 'number of tosses n (log scale)', yl: 'proportion of heads' });
+  let g = `<rect x="${F.sx(10)}" y="${F.sy(0.5 + eps)}" width="${F.sx(10000) - F.sx(10)}" height="${F.sy(0.5 - eps) - F.sy(0.5 + eps)}" fill="rgba(5,150,105,0.18)"/>`;
+  g += `<line x1="${F.sx(10)}" x2="${F.sx(10000)}" y1="${F.sy(0.5)}" y2="${F.sy(0.5)}" stroke="#059669" stroke-dasharray="5 4"/>`;
+  paths.forEach(p => { g += line(grid, p, F, '#94a3b8', 1.1, 'opacity="0.75"'); });
+  g += line(KERRICH.map(k => k[0]), KERRICH.map(k => k[1] / k[0]), F, '#0f172a', 2.6) + KERRICH.map(k => `<circle cx="${F.sx(k[0])}" cy="${F.sy(k[1] / k[0])}" r="3" fill="#0f172a"/>`).join('');
+  $('chKer').innerHTML = F.svg(g, `<text x="${F.sx(10000) - 6}" y="${F.sy(0.5067) - 8}" text-anchor="end" fill="#0f172a" font-weight="700">Kerrich: 5,067 / 10,000</text>`);
+  $('kerBody').innerHTML = CH.map((n, i) => {
+    const p = kerAt(n) / n, out = at[i].filter(v => Math.abs(v - 0.5) > eps + 1e-12).length / M, mse = sum(at[i].map(v => (v - 0.5) ** 2)) / M;
+    return `<tr><td class="m c">${big(n)}</td><td class="m c">${f4(p)}</td><td class="m c">${f4(Math.abs(p - 0.5))}</td><td class="m c">${pct(out)}</td><td class="m c">${pct(Math.min(1, 1 / (4 * n * eps * eps)))}</td><td class="m c">${pct(2 * (1 - Phi(2 * eps * Math.sqrt(n))))}</td><td class="m c">${mse.toExponential(2)}</td><td class="m c">${(1 / (4 * n)).toExponential(2)}</td></tr>`;
+  }).join('');
+  const last = at[3].filter(v => Math.abs(v - 0.5) > eps + 1e-12).length / M;
+  $('kerNote').innerHTML = `At n = 10,000 Kerrich's proportion 0.5067 is inside the band ½ ± ${eps}, and ${Math.round(last * M)} of the ${big(M)} simulated experiments are outside it. The mean squared error follows 1/(4n) (the L² law), and the share outside the band drops to 0 (the weak law). Chebyshev's bound is always true but very loose, because it only uses the variance; the normal approximation 2(1 − Φ(2ε√n)) from the CLT is much closer to the simulation. Kerrich's result is a normal outcome for a fair coin: 5,067 is ${(67 / 50).toFixed(2)} standard deviations (√10000 / 2 = 50) above 5,000.`;
+}
+
+const WELDON = [185, 1149, 3265, 5475, 6114, 5194, 3067, 1331, 403, 105, 14, 4, 0];
+const LABBY = [216, 1194, 3292, 5624, 6186, 5047, 2953, 1288, 406, 85, 13, 2, 0];
+const choose = (n, k) => { let c = 1; for (let i = 1; i <= k; i++) c = c * (n - k + i) / i; return c; };
+function weldon() {
+  const N = sum(WELDON), bin = WELDON.map((_, k) => N * choose(12, k) * (1 / 3) ** k * (2 / 3) ** (12 - k)), s = Math.sqrt(8 / 3);
+  const nor = WELDON.map((_, k) => N * (Phi((k + 0.5 - 4) / s) - Phi((k - 0.5 - 4) / s)));
+  const F = frame({ x0: -0.7, x1: 12.7, y0: 0, y1: 7000, xt: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], yt: [0, 2000, 4000, 6000], yf: big, xl: 'number of dice showing 5 or 6 (out of 12)', yl: 'throws' });
+  let g = '';
+  WELDON.forEach((f, k) => { g += `<rect x="${F.sx(k - 0.36)}" y="${F.sy(f)}" width="${F.sx(0.36) - F.sx(-0.36)}" height="${F.sy(0) - F.sy(f)}" fill="#7c3aed" opacity="0.8"/>`; });
+  const xs = Array.from({ length: 261 }, (_, i) => -0.5 + 13 * i / 260);
+  g += line(xs, xs.map(x => N * phi((x - 4) / s) / s), F, '#e11d48', 2.2);
+  g += bin.map((e, k) => `<circle cx="${F.sx(k)}" cy="${F.sy(e)}" r="4.5" fill="#d97706" stroke="white" stroke-width="1.5"/>`).join('');
+  $('chWel').innerHTML = F.svg(g);
+  $('welTable').innerHTML = `<thead><tr><th>5s or 6s</th>${WELDON.map((_, k) => `<th class="m c">${k}</th>`).join('')}<th class="m c">total</th></tr></thead><tbody>` +
+    `<tr><td><b>observed</b></td>${WELDON.map(f => `<td class="m c">${big(f)}</td>`).join('')}<td class="m c"><b>${big(N)}</b></td></tr>` +
+    `<tr><td>Binomial(12, ⅓)</td>${bin.map(e => `<td class="m c">${big(Math.round(e))}</td>`).join('')}<td class="m c">${big(N)}</td></tr>` +
+    `<tr><td>normal approx.</td>${nor.map(e => `<td class="m c">${big(Math.round(e))}</td>`).join('')}<td class="m c">${big(Math.round(sum(nor)))}</td></tr></tbody>`;
+  const mean = sum(WELDON.map((f, k) => f * k)) / N, v = sum(WELDON.map((f, k) => f * (k - mean) ** 2)) / N;
+  $('welNote').innerHTML = `The normal curve, which only knows the mean 4 and the variance 8/3, is already very close to the exact binomial counts with only 12 dice per sum: this is the central limit theorem at work. Weldon's observed mean is ${mean.toFixed(3)} instead of 4 and his variance ${v.toFixed(3)} instead of ${(8 / 3).toFixed(3)}: the bars are a little shifted to the right (more 5s and 6s than expected), a small difference that step 4 shows to be real.`;
+}
+
+function clt() {
+  const kind = $('cltVar').value, n = Number($('cltN').value), reps = 20000, r = rng(31);
+  const mu = kind === 'face' ? 3.5 : 1 / 6, sd = kind === 'face' ? Math.sqrt(35 / 12) : Math.sqrt(5 / 36);
+  const z = new Float64Array(reps), S = new Int32Array(reps), sn = sd * Math.sqrt(n), h = 1 / sn;
+  for (let t = 0; t < reps; t++) {
+    let s = 0;
+    for (let i = 0; i < n; i++) { const d = 1 + Math.floor(r() * 6); s += kind === 'face' ? d : d === 6 ? 1 : 0; }
+    S[t] = s; z[t] = (s - n * mu) / sn;
+  }
+  const smin = kind === 'face' ? n : 0, gs = Math.max(1, Math.ceil(0.2 / h)), counts = new Map();
+  for (const s of S) { const b = Math.floor((s - smin) / gs); counts.set(b, (counts.get(b) || 0) + 1); }
+  const F = frame({ x0: -4, x1: 4, y0: 0, y1: 0.5, xt: [-4, -3, -2, -1, 0, 1, 2, 3, 4], yt: [0, 0.1, 0.2, 0.3, 0.4, 0.5], yf: v => v.toFixed(1), xl: 'standardised sum Zₙ', yl: 'density' });
+  let g = '';
+  const bw = gs * h, gap = Math.min(1.5, (F.sx(bw) - F.sx(0)) * 0.12);
+  counts.forEach((c, b) => { const d = c / (reps * bw), zc = (smin + b * gs + (gs - 1) / 2 - n * mu) / sn; g += `<rect x="${F.sx(zc - bw / 2) + gap / 2}" y="${F.sy(Math.min(d, 0.5))}" width="${Math.max(1, F.sx(bw) - F.sx(0) - gap)}" height="${F.sy(0) - F.sy(Math.min(d, 0.5))}" fill="rgba(124,58,237,0.55)"/>`; });
+  const xs = Array.from({ length: 201 }, (_, i) => -4 + 8 * i / 200);
+  g += line(xs, xs.map(phi), F, '#e11d48', 2.4);
+  $('chClt').innerHTML = F.svg(g);
+  const sorted = Array.from(z).sort((a, b) => a - b);
+  let ks = 0;
+  for (let i = 0; i < reps; i++) { const P = Phi(sorted[i]); ks = Math.max(ks, Math.abs((i + 1) / reps - P), Math.abs(i / reps - P)); }
+  const tail = sorted.filter(v => Math.abs(v) > 1.96).length / reps;
+  const m = sum(sorted) / reps, s2 = sum(sorted.map(v => (v - m) ** 2)) / reps, sk = sum(sorted.map(v => (v - m) ** 3)) / reps / s2 ** 1.5;
+  $('cltTiles').innerHTML = [['mean of Zₙ (target 0)', m.toFixed(3)], ['sd of Zₙ (target 1)', Math.sqrt(s2).toFixed(3)], ['skewness (target 0)', sk.toFixed(3)], ['share with |Zₙ| > 1.96 (target 5%)', pct(tail)], ['largest gap between the CDFs', ks.toFixed(3)]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  $('cltNote').innerHTML = (kind === 'face'
+    ? `The face of a die is symmetric, so the sum looks bell-shaped very early: with n = 2 it is already a triangle and with n = 5 it is close to the normal curve. `
+    : `"Is it a six?" is very skewed (one value 1 for every five 0s), so the CLT needs many more dice: the skewness of Zₙ is ${(4 / Math.sqrt(5 * n)).toFixed(2)} in theory and goes to 0 only like 1/√n. `) +
+    `Mean and standard deviation are 0 and 1 for every n by construction; what the CLT adds is the <b>shape</b>. Each bar is one possible value of the sum (or a group of neighbouring values), because a sum of dice can only take whole values; the bars become finer as n grows. The theorem is therefore stated for the CDFs, whose largest gap goes to 0 (here ${ks.toFixed(3)} with n = ${n}). The rule "n ≥ 30 is enough" works for the face of a die but not for the skewed score.`;
+}
+
+function sqrtTable() {
+  $('sqrtBody').innerHTML = [10, 100, 1000, 2000, 5000, 10000].map(n => {
+    const h = kerAt(n), d = h - n / 2, p = h / n - 0.5;
+    return `<tr><td class="m c">${big(n)}</td><td class="m c">${d > 0 ? '+' : ''}${d}</td><td class="m c">${(Math.sqrt(n) / 2).toFixed(1)}</td><td class="m c">${p > 0 ? '+' : ''}${p.toFixed(4)}</td><td class="m c">${(1 / (2 * Math.sqrt(n))).toFixed(4)}</td></tr>`;
+  }).join('');
+  const tot = a => sum(a.map((f, k) => f * k)), N = 12 * sum(WELDON), se = Math.sqrt((1 / 3) * (2 / 3) / N);
+  const pw = tot(WELDON) / N, pl = tot(LABBY) / N, z = (pw - 1 / 3) / se, d = pw - 1 / 3, need = 4 * (2 / 9) / d ** 2;
+  $('wN').textContent = big(N); $('wS').textContent = big(tot(WELDON)); $('wP').textContent = pw.toFixed(4);
+  $('wSE').textContent = se.toFixed(5); $('wZ').textContent = z.toFixed(1); $('lP').textContent = pl.toFixed(4); $('lZ').textContent = ((pl - 1 / 3) / se).toFixed(1);
+  $('wD').textContent = d.toFixed(4); $('wNeed').textContent = big(Math.round(need / 1000) * 1000); $('wThrows').textContent = big(Math.round(need / 12 / 100) * 100);
+  $('sideZ').textContent = z.toFixed(1);
+}
+
+function lazy() {
+  const ks = [1, 2, 5, 10], cols = ['#059669', '#0284c7', '#d97706', '#e11d48'], ns = [60, 120, 300, 600, 1200, 3000, 6000], reps = 1000, sig = Math.sqrt(35 / 12);
+  const r = rng(41), sds = ks.map(() => []), cover = ks.map(() => 0);
+  ks.forEach((k, ki) => {
+    ns.forEach(n => {
+      let s1 = 0, s2 = 0;
+      for (let t = 0; t < reps; t++) {
+        let s = 0;
+        for (let i = 0; i < n / k; i++) s += 1 + Math.floor(r() * 6);
+        const m = s / (n / k);
+        s1 += m; s2 += (m - 3.5) ** 2;
+        if (Math.abs(m - 3.5) <= 1.96 * sig / Math.sqrt(n)) cover[ki]++;
+      }
+      sds[ki].push(Math.sqrt(s2 / reps));
+    });
+  });
+  const F = frame({ x0: 50, x1: 7000, y0: 0.01, y1: 0.5, xlog: true, ylog: true, xt: [60, 120, 300, 600, 1200, 3000, 6000], yt: [0.01, 0.02, 0.05, 0.1, 0.2, 0.5], xf: big, xl: 'recorded values n (log scale)', yl: 'sd of the recorded mean (log)' });
+  let g = '';
+  ks.forEach((k, ki) => {
+    g += line([50, 7000], [50, 7000].map(n => sig * Math.sqrt(k / n)), F, cols[ki], 1.3, 'stroke-dasharray="5 4"');
+    g += ns.map((n, i) => `<circle cx="${F.sx(n)}" cy="${F.sy(sds[ki][i])}" r="4.2" fill="${cols[ki]}"/>`).join('');
+  });
+  $('chLazy').innerHTML = F.svg(g);
+  $('lazyLegend').innerHTML = ks.map((k, ki) => `<span><i class="box" style="background:${cols[ki]}"></i>${k === 1 ? 'honest (k = 1)' : `each roll written ${k} times`}</span>`).join('') + '<span><i class="dash" style="color:#64748b"></i>theory σ√(k/n)</span>';
+  $('lazyTiles').innerHTML = ks.map((k, ki) => `<div>k = ${k}: naive 95% interval covers 3.5<b>${pct(cover[ki] / (reps * ns.length))}</b>theory ${pct(2 * Phi(1.96 / Math.sqrt(k)) - 1)}</div>`).join('');
+  $('lazyNote').innerHTML = `All the lines have slope −½ on the log–log plot: the error still shrinks like 1/√n, but it is √k times larger, because only n/k of the values are independent. Someone who did not know about the copying would compute the usual interval mean ± 1.96 σ/√n, which treats all n values as independent: with k = 10 it is √10 ≈ 3.2 times too narrow and contains the true mean 3.5 only about ${pct(2 * Phi(1.96 / Math.sqrt(10)) - 1, 0)} of the time instead of 95%. Independence is exactly what makes the covariances vanish and gives σ/√n.`;
+}
+
+const DIE = '⚀⚁⚂⚃⚄⚅';
+const OBS = [{ name: 'knows the box', p: 1 / 6, col: '#059669' }, { name: 'no idea', p: 0.5, col: '#0284c7' }, { name: 'sceptic', p: 0.01, col: '#e11d48' }];
+let dieR = null, loaded = false, rolls = [], revealed = false, pickNo = 0;
+function pickDie() {
+  dieR = mulberry32(seed() * 104729 + 1000 * (++pickNo));
+  loaded = dieR() < 1 / 6; rolls = []; revealed = false;
+  rollDie(12);
+}
+function rollDie(k) {
+  for (let i = 0; i < k; i++) {
+    const u = dieR();
+    rolls.push(loaded ? (u < 0.5 ? 6 : 1 + Math.floor((u - 0.5) / 0.1)) : 1 + Math.floor(u * 6));
+  }
+  drawDie();
+}
+function drawDie() {
+  const post = OBS.map(o => { let odds = o.p / (1 - o.p); const out = [o.p]; for (const x of rolls) { odds *= x === 6 ? 3 : 0.6; out.push(odds / (1 + odds)); } return out; });
+  $('diceOut').innerHTML = rolls.map(x => `<span class="${x === 6 ? 'six' : ''}" title="${x}">${DIE[x - 1]}</span>`).join('');
+  $('revealTxt').innerHTML = revealed ? (loaded ? '<b class="bad">This die is the loaded one.</b>' : '<b class="good">This die is a fair one.</b>') : `${rolls.length} rolls, ${rolls.filter(x => x === 6).length} sixes`;
+  const n = Math.max(20, rolls.length), xs = Array.from({ length: rolls.length + 1 }, (_, i) => i);
+  const step = n <= 30 ? 5 : n <= 60 ? 10 : 20;
+  const F = frame({ x0: 0, x1: n, y0: 0, y1: 1, xt: Array.from({ length: Math.floor(n / step) + 1 }, (_, i) => i * step), yt: [0, 0.25, 0.5, 0.75, 1], yf: v => pct(v, 0), xl: 'number of rolls', yl: 'P(loaded | rolls)' });
+  let g = '';
+  OBS.forEach((o, i) => { g += line(xs, post[i], F, o.col, 2.4) + post[i].map((v, j) => `<circle cx="${F.sx(j)}" cy="${F.sy(v)}" r="2.6" fill="${o.col}"/>`).join(''); });
+  $('chDie').innerHTML = F.svg(g);
+  const last = rolls[rolls.length - 1], lr = last === 6 ? 3 : 0.6;
+  $('dieTable').innerHTML = `<thead><tr><th>observer</th><th class="m c">prior P(loaded)</th><th class="m c">odds before the last roll</th><th class="m c">× likelihood ratio (last roll ${DIE[last - 1]})</th><th class="m c">= posterior odds</th><th class="m c">P(loaded | all ${rolls.length} rolls)</th></tr></thead><tbody>` +
+    OBS.map((o, i) => { const pb = post[i][rolls.length - 1], pa = post[i][rolls.length]; return `<tr><td><b style="color:${o.col}">${o.name}</b></td><td class="m c">${o.p === 0.01 ? '1/100' : o.p === 0.5 ? '1/2' : '1/6'}</td><td class="m c">${(pb / (1 - pb)).toPrecision(3)}</td><td class="m c">× ${lr}</td><td class="m c">${(pa / (1 - pa)).toPrecision(3)}</td><td class="m c"><b>${pct(pa)}</b></td></tr>`; }).join('') + '</tbody>';
+  const sixes = rolls.filter(x => x === 6).length, factor = 3 ** sixes * 0.6 ** (rolls.length - sixes);
+  $('dieNote').innerHTML = `With ${sixes} sixes in ${rolls.length} rolls, the data multiply everybody's odds by the same number, 3<sup>${sixes}</sup> × 0.6<sup>${rolls.length - sixes}</sup> = ${factor.toPrecision(3)}: the likelihood is the same for everybody, only the priors differ. That is why the three curves always move together and never cross. ` +
+    `On a log-odds scale the sceptic starts ${Math.log10(99 / 5).toFixed(1)} units below the person who knows the box, and the same evidence can never close that gap; but each roll moves all three curves, so with enough rolls the evidence overwhelms every prior and all three end up close to 0 or close to 1, where the gap becomes almost invisible. Try "Roll 10 times" a few times, then reveal the die.`;
+}
+
+const GIRLS = 241945, BOYS = 251527;
+const LAP_PRIORS = [{ name: 'flat, Beta(1, 1)', a: 1, b: 1, col: '#7c3aed' }, { name: 'believes in ½: Beta(1000, 1000)', a: 1000, b: 1000, col: '#d97706' }, { name: 'very strongly believes in ½: Beta(100000, 100000)', a: 100000, b: 100000, col: '#e11d48' }];
+function laplace() {
+  const rows = LAP_PRIORS.map(p => {
+    const A = p.a + GIRLS, B = p.b + BOYS, m = A / (A + B), sd = Math.sqrt(A * B / ((A + B) ** 2 * (A + B + 1)));
+    return { ...p, A, B, m, sd, tail: betaUpper(0.5, A, B) };
+  });
+  $('lapBody').innerHTML = rows.map(r => `<tr><td><b style="color:${r.col}">${r.name}</b></td><td class="m c">${big(r.a + r.b)}</td><td class="m c">${r.m.toFixed(5)}</td><td class="m c">[${(r.m - 1.96 * r.sd).toFixed(5)}, ${(r.m + 1.96 * r.sd).toFixed(5)}]</td><td class="m c"><b>${sci(r.tail)}</b></td></tr>`).join('');
+  const F = frame({ x0: 0.485, x1: 0.502, y0: 0, y1: 1100, xt: [0.486, 0.488, 0.49, 0.492, 0.494, 0.496, 0.498, 0.5, 0.502], yt: [0, 250, 500, 750, 1000], xf: v => v.toFixed(3), xl: 'θ = probability that a newborn is a girl', yl: 'posterior density' });
+  const xs = Array.from({ length: 400 }, (_, i) => 0.485 + 0.017 * i / 399);
+  let g = rows.map(r => line(xs, xs.map(x => betaPdf(x, r.A, r.B)), F, r.col, 2.4)).join('');
+  g += `<line x1="${F.sx(0.5)}" x2="${F.sx(0.5)}" y1="${F.T}" y2="${F.H - F.B}" stroke="#0f172a" stroke-dasharray="6 4"/>`;
+  $('chLap').innerHTML = F.svg(g, `<text x="${F.sx(0.5) - 5}" y="${F.T + 14}" text-anchor="end" fill="#0f172a" font-weight="700">θ = ½</text>`);
+  $('sideLap').textContent = rows[0].tail.toExponential(1).replace('e-', 'e−');
+  $('lapNote').innerHTML = `With the flat prior the posterior is Beta(${big(rows[0].A)}, ${big(rows[0].B)}), concentrated around ${rows[0].m.toFixed(4)} with a standard deviation of only ${rows[0].sd.toFixed(5)}: θ = ½ is ${((0.5 - rows[0].m) / rows[0].sd).toFixed(1)} standard deviations away. My value P(θ ≥ ½) = ${sci(rows[0].tail)} agrees with Laplace's 1.15 × 10⁻⁴², computed by hand in 1781. ` +
+    `A prior that believes in ½ with the weight of 2,000 births does not change anything visible. Even a prior worth 200,000 births, almost half the data, only moves the posterior mean to ${rows[2].m.toFixed(4)}, and the probability of θ ≥ ½ stays negligible. With this much data the conclusion does not depend on the prior: about 49% of newborns are girls, a little less than half.`;
+}
+
+const ART_PRIORS = [
+  { name: 'flat, Beta(1, 1)', a: 1, b: 1 },
+  { name: 'sceptical, Beta(3, 12)', a: 3, b: 12 },
+  { name: 'strongly sceptical, Beta(16, 64)', a: 16, b: 64 },
+  { name: 'enthusiastic, Beta(12, 4)', a: 12, b: 4 }
+];
+const G = 4000, TG = Array.from({ length: G }, (_, i) => (i + 0.5) / G);
+function gridStats(a, b) {
+  const d = TG.map(t => betaPdf(t, a, b)), tot = sum(d), cdf = []; let c = 0;
+  for (const v of d) { c += v / tot; cdf.push(c); }
+  const q = p => TG[cdf.findIndex(v => v >= p)];
+  return { d, cdf, lo: q(0.025), hi: q(0.975), mean: a / (a + b) };
+}
+const PLAC = gridStats(8, 37);
+function probBetter(st) { let s = 0; const tot = sum(st.d); for (let i = 0; i < G; i++) s += st.d[i] / tot * PLAC.cdf[i]; return s; }
+function arthritis() {
+  const sel = Number($('artPrior').value), P = ART_PRIORS[sel];
+  const rows = ART_PRIORS.map(p => { const st = gridStats(p.a + 21, p.b + 20); return { ...p, st, better: probBetter(st) }; });
+  $('artBody').innerHTML = rows.map((r, i) => `<tr${i === sel ? ' style="background:rgba(124,58,237,.08)"' : ''}><td><b>${r.name}</b></td><td class="m c">${f3(r.a / (r.a + r.b))}</td><td class="m c">${r.a + r.b}</td><td class="m c">Beta(${r.a + 21}, ${r.b + 20})</td><td class="m c">${f3(r.st.mean)}</td><td class="m c">[${f3(r.st.lo)}, ${f3(r.st.hi)}]</td><td class="m c"><b>${f4(r.better)}</b></td></tr>`).join('');
+  const F = frame({ x0: 0, x1: 1, y0: 0, y1: 12, xt: [0, 0.2, 0.4, 0.6, 0.8, 1], yt: [0, 3, 6, 9, 12], xf: v => v.toFixed(1), xl: 'θ = probability of a marked improvement', yl: 'density' });
+  const xs = Array.from({ length: 301 }, (_, i) => 0.001 + 0.998 * i / 300);
+  let g = line(xs, xs.map(x => Math.min(13, betaPdf(x, P.a, P.b))), F, '#d97706', 2.2);
+  g += line(xs, xs.map(x => betaPdf(x, 8, 37)), F, '#94a3b8', 2.2);
+  g += line(xs, xs.map(x => betaPdf(x, P.a + 21, P.b + 20)), F, '#7c3aed', 2.8);
+  g += line(xs, xs.map(x => betaPdf(x, 22, 21)), F, '#0284c7', 2, 'stroke-dasharray="6 4"');
+  $('chArt').innerHTML = F.svg(g);
+  const w1 = { a: P.a + 16, b: P.b + 11 }, w2 = { a: w1.a + 5, b: w1.b + 9 };
+  const sW = gridStats(w1.a, w1.b), sA = gridStats(w2.a, w2.b);
+  $('seqTable').innerHTML = `<thead><tr><th>stage</th><th class="m c">data used</th><th class="m c">distribution of θ</th><th class="m c">mean</th><th class="m c">95% credible interval</th></tr></thead><tbody>` +
+    `<tr><td>prior</td><td class="m c">none</td><td class="m c">Beta(${P.a}, ${P.b})</td><td class="m c">${f3(P.a / (P.a + P.b))}</td><td class="m c">–</td></tr>` +
+    `<tr><td>after the women</td><td class="m c">16 of 27</td><td class="m c">Beta(${w1.a}, ${w1.b})</td><td class="m c">${f3(sW.mean)}</td><td class="m c">[${f3(sW.lo)}, ${f3(sW.hi)}]</td></tr>` +
+    `<tr><td>after the men (the previous posterior is the prior)</td><td class="m c">+ 5 of 14</td><td class="m c">Beta(${w2.a}, ${w2.b})</td><td class="m c">${f3(sA.mean)}</td><td class="m c">[${f3(sA.lo)}, ${f3(sA.hi)}]</td></tr>` +
+    `<tr><td>all 41 patients at once</td><td class="m c">21 of 41</td><td class="m c">Beta(${P.a + 21}, ${P.b + 20})</td><td class="m c">${f3(rows[sel].st.mean)}</td><td class="m c">[${f3(rows[sel].st.lo)}, ${f3(rows[sel].st.hi)}]</td></tr></tbody>`;
+  const ph = 21 / 41, se = Math.sqrt(ph * (1 - ph) / 41);
+  $('artNote').innerHTML = `The two-step update gives exactly the same posterior as using all the patients at once, Beta(${P.a + 21}, ${P.b + 20}): the order and the grouping of the data do not matter. ` +
+    `Here the prior <b>does</b> matter. With the flat prior the posterior mean is ${f3(rows[0].st.mean)}, close to the observed 21/41 = ${f3(ph)}, and the probability that the treatment beats the placebo is ${f4(rows[0].better)}. The sceptical prior (worth 15 patients) lowers the estimate to ${f3(rows[1].st.mean)} but still gives P = ${f4(rows[1].better)}. The strongly sceptical prior is worth 80 patients, almost twice the treated group, and pulls the estimate down to ${f3(rows[2].st.mean)}: the conclusion is weaker (P = ${f4(rows[2].better)}) because the prior is stronger than the data. ` +
+    `For comparison, the frequentist estimate is ${f3(ph)} with a 95% confidence interval [${f3(ph - 1.96 * se)}, ${f3(ph + 1.96 * se)}], close to the flat-prior credible interval; but only the Bayesian one can be read as "θ lies in this interval with probability 95%".`;
+}
+
+const STEPS = [
+  { tag: 'Step 1', name: 'Modes of convergence', color: '#0284c7' },
+  { tag: 'Step 2', name: 'LLN: Kerrich\'s coin', color: '#059669' },
+  { tag: 'Step 3', name: 'CLT: Weldon\'s dice', color: '#e11d48' },
+  { tag: 'Step 4', name: 'Why √n', color: '#d97706' },
+  { tag: 'Step 5', name: 'Bayes\' theorem', color: '#7c3aed' },
+  { tag: 'Step 6', name: 'Bayes on real data', color: '#0f766e' },
+  { tag: 'Step 7', name: 'Discussion', color: '#64748b' }
+];
+const nodeVal = ['a.s. · P · L² · d', '5,067 heads / 10,000', '26,306 throws of 12 dice', 'sd = σ / √n', 'prior × likelihood', '', 'conclusions & sources'];
+let CUR = 0;
+function drawSteps() {
+  $('steps').innerHTML = STEPS.map((s, i) => `<button class="node ${i === CUR ? 'active' : ''}" data-i="${i}">
+    <div class="n-tag" style="color:${s.color}">${s.tag}</div><div class="n-name">${s.name}</div><div class="n-val">${nodeVal[i]}</div></button>`).join('');
+  $('steps').querySelectorAll('.node').forEach(b => b.onclick = () => setStage(+b.dataset.i));
+}
+function setStage(i) {
+  CUR = i;
+  document.querySelectorAll('.detail section').forEach((s, j) => s.classList.toggle('on', j === CUR));
+  $('detail').scrollTop = 0;
+  drawSteps();
+}
+function runAll() { lamps(); lln(); clt(); lazy(); pickNo = 0; pickDie(); }
+
+$('artPrior').innerHTML = ART_PRIORS.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+$('seedIn').onchange = runAll;
+$('seedRand').onclick = () => { $('seedIn').value = Math.floor(Math.random() * 1e6); runAll(); };
+$('epsIn').onchange = lln;
+$('cltVar').onchange = $('cltN').onchange = clt;
+$('btnLazy').onclick = lazy;
+$('btnPick').onclick = pickDie;
+$('btnRoll1').onclick = () => rollDie(1);
+$('btnRoll10').onclick = () => rollDie(10);
+$('btnReveal').onclick = () => { revealed = true; drawDie(); };
+$('artPrior').onchange = arthritis;
+setStage(0);
+requestAnimationFrame(() => setTimeout(() => {
+  weldon(); sqrtTable(); laplace(); arthritis();
+  nodeVal[5] = `P(girl ≥ ½) ≈ ${$('sideLap').textContent}`;
+  runAll();
+  drawSteps();
+}, 30));
+</script>
+
+</body>
+</html>
