@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Correlation &amp; Regression Lab — HMWK 9</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #fbcfe8 0%, #e0e7ff 50%, #93c5fd 100%);
+      --glass-bg: rgba(255, 255, 255, 0.48);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --glass-shadow: 0 20px 40px rgba(147, 197, 253, 0.25);
+
+      --accent-purple: #7c3aed;
+      --accent-purple-glow: rgba(124, 58, 237, 0.25);
+      --accent-emerald: #059669;
+      --accent-emerald-glow: rgba(5, 150, 105, 0.25);
+      --accent-cyan: #0284c7;
+
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+
+      --c-ecc: #7c3aed;
+      --c-caesar: #d97706;
+      --c-cmp: #0284c7;
+      --c-bayes: #059669;
+      --c-atk: #e11d48;
+      --c-ph: #4f46e5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    body, html {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-gradient); color: var(--text-main);
+    }
+
+    #app-container { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+    header {
+      position: absolute; top: 1.5vh; left: 50%; transform: translateX(-50%); z-index: 10;
+      width: 90%; max-width: 1050px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border); border-radius: 20px; padding: 0.7rem 2rem; box-shadow: var(--glass-shadow);
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5rem;
+    }
+    .header-badge {
+      background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; font-size: 0.72rem; font-weight: 800;
+      padding: 0.3rem 0.75rem; border-radius: 9999px; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    a.header-badge { text-decoration: none; display: inline-block; transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s; }
+    a.header-badge:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35); }
+    .header-title {
+      font-size: 1rem; font-weight: 800; background: linear-gradient(to right, #4c1d95, #1e3a8a);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; white-space: nowrap; text-align: center;
+    }
+    .header-formula {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; background: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.8); padding: 0.3rem 0.8rem; border-radius: 10px;
+      color: var(--accent-cyan); font-weight: 700; white-space: nowrap; justify-self: end;
+    }
+
+    .side-deck {
+      position: absolute; top: 6.8rem; left: 1.5rem; z-index: 10; width: 230px; height: calc(100vh - 8.2rem);
+      background: rgba(255, 255, 255, 0.42);
+      border: 1px solid var(--glass-border); border-radius: 20px; padding: 1.1rem 0.9rem; box-shadow: var(--glass-shadow);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 0.8rem; overflow-y: auto;
+    }
+    .deck-top-section { display: flex; flex-direction: column; gap: 0.85rem; }
+    .deck-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+    .back { font-size: 0.78rem; font-weight: 700; text-decoration: none; color: var(--accent-purple); }
+    .back:hover { text-decoration: underline; }
+
+    .btn-action {
+      width: 100%; height: 36px; padding: 0 0.5rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.6);
+      font-family: 'Inter', sans-serif; font-weight: 700; font-size: 0.75rem; cursor: pointer; color: var(--text-main);
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-action:hover { transform: translateY(-2px); }
+    .btn-action:active { transform: translateY(0); }
+    .btn-action:disabled { opacity: 0.5; cursor: default; transform: none; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent-purple); outline-offset: 2px; }
+    .btn-step { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; border: none; box-shadow: 0 4px 12px var(--accent-purple-glow); }
+    .btn-play { background: linear-gradient(135deg, #059669, #10b981); color: white; border: none; box-shadow: 0 4px 12px var(--accent-emerald-glow); }
+    .btn-danger { background: linear-gradient(135deg, #e11d48, #f43f5e); color: white; border: none; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.22); }
+    .btn-subtle { background: rgba(255, 255, 255, 0.6); color: var(--text-main); }
+    .btn-subtle:hover { background: rgba(255, 255, 255, 0.85); }
+    .btn-inline { width: auto; height: 32px; padding: 0 0.9rem; font-size: 0.72rem; }
+
+    .slider-container {
+      display: flex; flex-direction: column; gap: 0.4rem; background: rgba(255, 255, 255, 0.35);
+      padding: 0.7rem 0.6rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+    .field-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-align: center; letter-spacing: 0.03em; }
+    .k-input-box {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 800; color: var(--accent-purple);
+      background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(124, 58, 237, 0.3); padding: 0.2rem; border-radius: 6px;
+      width: 100%; text-align: center; outline: none;
+    }
+    textarea.k-input-box { text-align: left; font-size: 0.74rem; font-weight: 600; color: var(--text-main); min-height: 92px; resize: vertical; padding: 0.4rem; line-height: 1.4; font-family: 'Inter', sans-serif; }
+    select.k-input-box { font-size: 0.74rem; padding: 0.3rem; cursor: pointer; }
+    .idx-row { display: grid; grid-template-columns: 28px 1fr 28px 28px; gap: 0.25rem; }
+    .idx-row .btn-action { height: 28px; padding: 0; }
+    .side-note { font-size: 0.66rem; color: var(--text-dim); text-align: center; line-height: 1.35; }
+
+    .spaces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; text-align: center; }
+    .spaces div { background: rgba(255, 255, 255, 0.45); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 10px; padding: 0.35rem 0.2rem; font-size: 0.6rem; font-weight: 700; color: var(--text-muted); }
+    .spaces b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.86rem; color: var(--accent-purple); }
+
+    .btn-drawer-toggle { width: 100%; height: 40px; background: rgba(124, 58, 237, 0.12); color: var(--accent-purple); border: 1px solid rgba(124, 58, 237, 0.25); font-size: 0.78rem; }
+
+    .stage-area {
+      position: absolute; top: 6.8rem; left: calc(1.5rem + 230px + 1.5rem); right: 1.5rem; bottom: 1.4rem; z-index: 5;
+      display: flex; flex-direction: column; gap: 0.9rem;
+    }
+    .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; flex: 0 0 auto; }
+    .node {
+      background: rgba(255, 255, 255, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 14px; padding: 0.55rem 0.7rem; cursor: pointer; text-align: left;
+      font-family: inherit; color: inherit; min-width: 0;
+      box-shadow: 0 10px 24px rgba(124, 58, 237, 0.08); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+    .node:hover { transform: translateY(-2px); }
+    .node .n-tag { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+    .node .n-name { font-size: 0.84rem; font-weight: 800; margin: 0.1rem 0; line-height: 1.2; }
+    .node .n-val { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .node.active { border-color: var(--accent-emerald); box-shadow: 0 0 0 4px var(--accent-emerald-glow), 0 16px 30px rgba(5, 150, 105, 0.18); }
+
+    .detail {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 18px; padding: 1.2rem 1.5rem 1.6rem; box-shadow: 0 16px 36px rgba(124, 58, 237, 0.14);
+    }
+    .detail section { display: none; }
+    .detail section.on { display: block; }
+    .d-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+    .d-tag { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-purple); }
+    .d-title { font-size: 1.15rem; font-weight: 800; margin: 0.1rem 0 0.4rem; }
+    .d-sub { font-size: 0.86rem; font-weight: 800; margin: 1.3rem 0 0.3rem; padding-top: 0.9rem; border-top: 1px solid rgba(203, 213, 225, 0.6); color: var(--text-main); }
+    .d-sub.first { border-top: none; padding-top: 0; margin-top: 0.8rem; }
+    .d-mini { font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin: 0.7rem 0 0.25rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .detail p { font-size: 0.85rem; line-height: 1.55; color: var(--text-muted); max-width: 95ch; margin: 0.35rem 0; }
+    .detail p b, .detail li b { color: var(--text-main); }
+    .detail ul, .detail ol { padding-left: 1.2rem; font-size: 0.84rem; line-height: 1.55; color: var(--text-muted); max-width: 95ch; }
+    .detail li { margin: 0.25rem 0; }
+
+    .chip { display: inline-block; font-size: 0.66rem; font-weight: 800; border-radius: 9999px; padding: 0.12rem 0.55rem; margin: 0 0.2rem 0.2rem 0; color: white; white-space: nowrap; }
+    .chip.ecc { background: var(--c-ecc); } .chip.caesar { background: var(--c-caesar); } .chip.cmp { background: var(--c-cmp); }
+    .chip.bayes { background: var(--c-bayes); } .chip.atk { background: var(--c-atk); } .chip.ph { background: var(--c-ph); } .chip.enc { background: #64748b; }
+
+    .val {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--text-main); background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(203, 213, 225, 0.6); border-radius: 8px; padding: 0.45rem 0.65rem; margin: 0.4rem 0; word-break: break-all; line-height: 1.6;
+    }
+    .val .lbl { display: block; font-family: 'Inter', sans-serif; font-size: 0.68rem; font-weight: 700; color: var(--text-dim); word-break: normal; }
+    .msg {
+      font-size: 0.86rem; line-height: 1.5; background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(203, 213, 225, 0.6);
+      border-left: 4px solid var(--accent-purple); border-radius: 8px; padding: 0.6rem 0.85rem; margin: 0.4rem 0; overflow-wrap: anywhere; white-space: pre-wrap;
+    }
+    .msg.caesar { border-left-color: var(--c-caesar); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+    .msg.bad { border-left-color: var(--c-atk); font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; }
+    .log {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; line-height: 1.6; color: var(--text-main);
+      background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(203, 213, 225, 0.7); border-radius: 10px;
+      padding: 0.8rem 1rem; margin: 0.5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto;
+    }
+    .log .h { color: var(--accent-purple); font-weight: 700; }
+    .log .ok { color: var(--accent-emerald); font-weight: 700; }
+    .log .er { color: var(--c-atk); font-weight: 700; }
+    .log .dim { color: #94a3b8; }
+    .fade { color: #a0aec0; }
+    .mark { background: rgba(5, 150, 105, 0.16); color: #065f46; border-radius: 3px; padding: 0 2px; }
+    .muted { color: var(--text-muted); font-size: 0.8rem; }
+    .good { color: var(--accent-emerald); font-weight: 700; } .bad { color: #e11d48; font-weight: 700; } .warn { color: #d97706; font-weight: 700; }
+    .note { font-size: 0.8rem; line-height: 1.5; background: rgba(124, 58, 237, 0.07); border: 1px solid rgba(124, 58, 237, 0.2); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.6rem 0; color: var(--text-muted); max-width: 95ch; }
+    .note b { color: var(--text-main); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+    .row label { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 0.35rem; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .found { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 0.95rem; color: white; background: linear-gradient(135deg, #059669, #10b981); border-radius: 9px; padding: 0.25rem 0.7rem; }
+
+    .report-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; background: rgba(255, 255, 255, 0.8); border-radius: 10px; overflow: hidden; margin: 0.4rem 0; }
+    .report-table th { background: rgba(124, 58, 237, 0.12); color: var(--accent-purple); padding: 0.45rem; font-weight: 700; text-align: left; border-bottom: 1px solid rgba(203, 213, 225, 0.8); }
+    .report-table td { padding: 0.4rem 0.45rem; border-bottom: 1px solid rgba(241, 245, 249, 0.9); vertical-align: top; color: var(--text-muted); }
+    .report-table td b { color: var(--text-main); }
+    .report-table td.m, .report-table th.m { font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+    .report-table td.c, .report-table th.c { text-align: center; }
+    .report-table td.txt { font-family: 'JetBrains Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 45%; }
+    .report-table tr.sel td { background: rgba(5, 150, 105, 0.1); }
+    .report-table td.hit { background: rgba(5, 150, 105, 0.16); color: #065f46; font-weight: 700; }
+    .report-table td.miss { background: rgba(225, 29, 72, 0.08); color: #9f1239; font-weight: 700; }
+    .report-table.alpha td, .report-table.alpha th { font-family: 'JetBrains Mono', monospace; text-align: center; padding: 0.3rem 0.1rem; }
+    .report-table.alpha th { text-align: left; padding-left: 0.5rem; font-family: 'Inter', sans-serif; width: 4.2rem; }
+    .scroll { overflow-x: auto; }
+    .tbl-scroll { max-height: 360px; overflow-y: auto; }
+
+    .param-input-box {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700; color: var(--text-main); background: white;
+      border: 1px solid rgba(124, 58, 237, 0.3); padding: 0.35rem 0.5rem; border-radius: 6px; width: 100%; outline: none;
+    }
+    input.param-input-box[type=number] { width: 90px; }
+    textarea.param-input-box { resize: vertical; font-weight: 500; line-height: 1.45; }
+
+    .kpi { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.4rem; margin: 0.5rem 0; }
+    .kpi div { background: rgba(124, 58, 237, 0.05); border: 1px solid rgba(124, 58, 237, 0.15); border-radius: 10px; padding: 0.35rem 0.55rem; font-size: 0.66rem; color: var(--text-muted); }
+    .kpi b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent-purple); overflow-wrap: anywhere; }
+
+    .bars { display: flex; align-items: flex-end; gap: 2px; height: 100px; border-bottom: 2px solid #cbd5e1; padding-top: 10px; }
+    .bc { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+    .bar { width: 100%; max-width: 16px; background: linear-gradient(to top, #7c3aed, #4f46e5); border-radius: 3px 3px 0 0; min-height: 1px; }
+    .bar.alt { background: linear-gradient(to top, #0284c7, #38bdf8); }
+    .bar.amber { background: linear-gradient(to top, #d97706, #fbbf24); }
+    .bar.best { background: linear-gradient(to top, #059669, #34d399); }
+    .bar.cred { background: linear-gradient(to top, #6ee7b7, #a7f3d0); }
+    .bn { font-family: 'JetBrains Mono', monospace; font-size: 0.55rem; color: var(--text-muted); }
+    .bl2 { display: flex; gap: 2px; } .bl2 .bn { flex: 1; text-align: center; min-width: 0; }
+
+    .progress { height: 8px; background: rgba(203, 213, 225, 0.6); border-radius: 9999px; overflow: hidden; margin: 0.5rem 0; }
+    .progress div { height: 100%; width: 0; background: linear-gradient(90deg, #7c3aed, #4f46e5); transition: width 0.1s linear; }
+
+    details.more { margin-top: 0.7rem; }
+    details.more summary { cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--accent-purple); }
+    details.more[open] summary { margin-bottom: 0.4rem; }
+
+    .drawer-overlay {
+      position: absolute; top: 0; right: -620px; width: 580px; max-width: 100vw; height: 100%; z-index: 30;
+      background: rgba(255, 255, 255, 0.88);
+      border-left: 1px solid var(--glass-border); box-shadow: -15px 0 40px rgba(147, 197, 253, 0.3);
+      transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1); padding: 2rem 1.75rem; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 1.5rem;
+    }
+    .drawer-overlay.open { right: 0; }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(203, 213, 225, 0.5); padding-bottom: 0.8rem; }
+    .drawer-title { font-size: 1.2rem; font-weight: 800; color: var(--text-main); }
+    .btn-close { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(203, 213, 225, 0.8); background: rgba(255, 255, 255, 0.9); font-weight: 800; cursor: pointer; flex: none; }
+    .drawer-card {
+      background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 16px; padding: 1.1rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02); display: flex; flex-direction: column; gap: 0.7rem;
+    }
+    .drawer-card-title { font-size: 0.82rem; font-weight: 800; text-transform: uppercase; color: var(--accent-purple); letter-spacing: 0.05em; }
+    .discussion-text { font-size: 0.82rem; line-height: 1.55; color: var(--text-muted); }
+    .discussion-text b, .discussion-text strong { color: var(--text-main); }
+    .discussion-text ul { padding-left: 1.1rem; } .discussion-text li { margin: 0.3rem 0; }
+    .formula { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: var(--text-main); background: rgba(124, 58, 237, 0.07); border-radius: 6px; padding: 0.1rem 0.4rem; white-space: nowrap; }
+
+    .timeline { list-style: none; margin-left: 3.6rem; border-left: 2px solid rgba(124, 58, 237, 0.4); }
+    .timeline li { position: relative; padding: 0 0 0.7rem 0.9rem; font-size: 0.78rem; line-height: 1.45; color: var(--text-muted); }
+    .timeline li::before { content: ''; position: absolute; left: -7px; top: 0.3rem; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-purple); }
+    .timeline li.ctx::before { background: white; border: 2px solid #a5b4fc; width: 8px; height: 8px; }
+    .timeline .yr { position: absolute; left: -3.7rem; top: 0.05rem; width: 3.1rem; text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 800; color: var(--text-main); }
+    .timeline li.ctx .yr { font-weight: 500; color: var(--text-dim); }
+
+    @media (max-width: 1250px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 900px) {
+      body, html { overflow: auto; height: auto; }
+      #app-container { height: auto; overflow: visible; display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
+      header { position: static; transform: none; width: 100%; grid-template-columns: 1fr; text-align: center; padding: 0.8rem 1rem; gap: 0.5rem; }
+      .header-title { white-space: normal; } .header-formula { justify-self: center; white-space: normal; }
+      .side-deck { position: static; width: 100%; height: auto; }
+      .stage-area { position: static; }
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .detail { overflow: visible; padding: 1rem; }
+      .grid2, .grid3 { grid-template-columns: 1fr; }
+      .drawer-overlay { position: fixed; padding: 1.2rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+    .steps { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .node { padding: 0.5rem 0.6rem; }
+    .node .n-name { font-size: 0.8rem; }
+    input[type=range] { width: 100%; accent-color: var(--accent-purple); cursor: pointer; }
+    .val-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.68rem; font-weight: 700; color: var(--text-muted); }
+    .val-row b { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--accent-purple); }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+    .seg button, .tab {
+      height: 30px; border-radius: 9px; border: 1px solid rgba(124, 58, 237, 0.25); background: rgba(255, 255, 255, 0.75);
+      font-family: 'Inter', sans-serif; font-weight: 700; font-size: 0.72rem; color: var(--text-main); cursor: pointer; padding: 0 0.7rem;
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s;
+    }
+    .seg button:hover, .tab:hover { transform: translateY(-1px); }
+    .seg button.on, .tab.on { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; border-color: transparent; box-shadow: 0 4px 12px var(--accent-purple-glow); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0; align-items: center; }
+    .tabs .lbl { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-right: 0.2rem; }
+    .presets { display: grid; gap: 0.3rem; }
+    .presets .btn-action { height: 30px; font-size: 0.68rem; justify-content: flex-start; padding: 0 0.6rem; }
+    .presets .btn-action b { font-family: 'JetBrains Mono', monospace; color: var(--accent-purple); margin-left: auto; font-size: 0.64rem; }
+    .num-row { display: grid; grid-template-columns: 1fr 28px; gap: 0.25rem; }
+    .num-row .btn-action { height: 28px; padding: 0; }
+
+    .chart { background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(203, 213, 225, 0.7); border-radius: 12px; padding: 0.35rem 0.4rem 0.2rem; margin: 0.45rem 0; }
+    .chart svg { display: block; width: 100%; height: auto; }
+    .chart-title { font-size: 0.78rem; font-weight: 800; color: var(--text-main); margin: 0.6rem 0 0.1rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.7rem; color: var(--text-muted); margin: 0.15rem 0 0.2rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+    .legend i.box { height: 10px; width: 14px; border-radius: 3px; }
+    .legend i.dash { height: 0; border-top: 2px dashed; background: none !important; }
+
+    .card2 { background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(203, 213, 225, 0.6); border-radius: 14px; padding: 0.8rem 0.95rem; }
+    .card2 h4 { font-size: 0.86rem; font-weight: 800; margin-bottom: 0.25rem; color: var(--text-main); }
+    .card2 p, .card2 li { font-size: 0.8rem !important; }
+    .card2 .big { font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 700; color: var(--accent-purple); margin: 0.2rem 0 0.35rem; }
+    .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.6rem 0; }
+    .trio div { background: rgba(124, 58, 237, 0.06); border: 1px solid rgba(124, 58, 237, 0.18); border-radius: 12px; padding: 0.55rem 0.7rem; }
+    .trio span { display: block; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+    .trio strong { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; color: var(--text-main); margin: 0.15rem 0; }
+    .trio small { font-size: 0.72rem; color: var(--text-muted); }
+    .trio .S { border-color: rgba(217, 119, 6, 0.35); background: rgba(217, 119, 6, 0.07); }
+    .trio .A { border-color: rgba(2, 132, 199, 0.35); background: rgba(2, 132, 199, 0.07); }
+    .trio .Z { border-color: rgba(124, 58, 237, 0.35); background: rgba(124, 58, 237, 0.07); }
+    .chip.s { background: #d97706; } .chip.a { background: #0284c7; } .chip.z { background: #7c3aed; } .chip.g { background: #059669; } .chip.r { background: #e11d48; }
+    .busy { font-size: 0.66rem; color: var(--text-dim); text-align: center; min-height: 0.9rem; }
+
+    @media (max-width: 1250px) { .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .trio { grid-template-columns: 1fr; } }
+    .steps { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+    @media (max-width: 1250px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+    .range-row { display: grid; grid-template-columns: 150px 1fr 90px; gap: 0.6rem; align-items: center; margin: 0.35rem 0; font-size: 0.8rem; }
+    .range-row input[type=range] { width: 100%; accent-color: #7c3aed; }
+    .range-row output { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; text-align: right; }
+    @media (max-width: 600px) { .range-row { grid-template-columns: 1fr; } .range-row output { text-align: left; } }
+    .dice { font-size: 1.35rem; line-height: 1.5; letter-spacing: 0.05em; word-break: break-all; }
+    .dice .six { color: #e11d48; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.45rem; margin: 0.5rem 0; }
+    .tiles div { background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(203, 213, 225, 0.7); border-radius: 12px; padding: 0.45rem 0.6rem; font-size: 0.68rem; color: var(--text-muted); }
+    .tiles b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--text-main); }
+    .yes { color: #059669; font-weight: 800; } .no { color: #e11d48; font-weight: 800; }
+    @media (max-width: 900px) { .steps { grid-template-columns: 1fr !important; } }
+  </style>
+</head>
+<body>
+
+<div id="app-container">
+
+  <header>
+    <div><a class="header-badge" href="index.html" title="Back to all homeworks">◀ HMWK 9</a></div>
+    <div class="header-title">Correlation, Regression &amp; Independence</div>
+    <div></div>
+  </header>
+
+  <div class="side-deck">
+    <div class="deck-top-section">
+      <a class="back" href="index.html">← All homeworks</a>
+
+      <div class="slider-container">
+        <span class="field-label">DATASET</span>
+        <select id="dsIn" class="k-input-box">
+          <option value="cars" selected>Cars: speed and stopping distance (real, 50)</option>
+          <option value="trees">Black cherry trees (real, 31)</option>
+          <option value="women">American women, height and weight (real, 15)</option>
+          <option value="dice">Two independent dice (simulated)</option>
+          <option value="sign">Random sign: Y = S·X (simulated)</option>
+          <option value="custom" disabled>Your data (step 1)</option>
+        </select>
+        <span class="field-label">X (explanatory)</span>
+        <select id="xIn" class="k-input-box"></select>
+        <span class="field-label">Y (response)</span>
+        <select id="yIn" class="k-input-box"></select>
+        <span class="field-label">SEED (simulated data)</span>
+        <div class="num-row">
+          <input type="number" id="seedIn" class="k-input-box" min="0" value="1930" aria-label="Seed">
+          <button class="btn-action btn-subtle" id="seedRand" title="New random seed" aria-label="New random seed">⚄</button>
+        </div>
+      </div>
+
+      <div class="spaces" aria-label="Main results">
+        <div><b id="sideR">–</b>r</div>
+        <div><b id="sideB">–</b>b of Y on X</div>
+        <div><b id="sideB2">–</b>b′ of X on Y</div>
+      </div>
+      <div class="side-note" id="sideNote"></div>
+    </div>
+  </div>
+
+  <div class="stage-area">
+    <nav class="steps" id="steps" aria-label="Sections"></nav>
+
+    <div class="detail" id="detail">
+
+      <section id="d0">
+        <div class="d-head"><div><div class="d-tag">Step 1</div><div class="d-title">A dataset of two variables</div></div></div>
+        <p id="dsText"></p>
+        <div class="note" id="dsSource"></div>
+        <div class="grid2">
+          <div>
+            <div class="chart-title" id="scTitle">Scatter plot</div>
+            <div class="chart" id="chData"></div>
+          </div>
+          <div>
+            <div class="chart-title">All the data (editable: paste any dataset with a header line, two or more numeric columns)</div>
+            <textarea id="csvIn" class="param-input-box" rows="14" spellcheck="false" style="font-family:'JetBrains Mono',monospace;font-size:.72rem"></textarea>
+            <div class="row"><button class="btn-action btn-play btn-inline" id="btnCsv">▶ Analyse these data</button><span class="muted" id="csvMsg"></span></div>
+          </div>
+        </div>
+        <div class="tiles" id="descTiles"></div>
+        <p>Everything in the next steps is recomputed from these pairs (xᵢ, yᵢ), i = 1, …, n, for whichever dataset and pair of columns is chosen in the side panel. I use three small real datasets that are distributed with the R language, so anybody can check my numbers, and two simulated ones that I need for step 5.</p>
+      </section>
+
+      <section id="d1">
+        <div class="d-head"><div><div class="d-tag">Step 2</div><div class="d-title">Covariance and the correlation coefficient</div></div></div>
+        <p>Two variables are <b>correlated</b> when values above the mean of one tend to go together with values above (or below) the mean of the other. With x̄, ȳ the two means, everything is built from three sums:</p>
+        <div class="trio">
+          <div class="A"><span>spread of x</span><strong>Sxx = Σ (xᵢ − x̄)²</strong><small>n − 1 times the variance of x</small></div>
+          <div class="Z"><span>spread of y</span><strong>Syy = Σ (yᵢ − ȳ)²</strong><small>n − 1 times the variance of y</small></div>
+          <div class="S"><span>joint variation</span><strong>Sxy = Σ (xᵢ − x̄)(yᵢ − ȳ)</strong><small>n − 1 times the covariance</small></div>
+        </div>
+        <div class="msg"><b>cov(x, y) = Sxy / (n − 1) &nbsp;&nbsp; r = Sxy / √(Sxx · Syy) = cov(x, y) / (sₓ · s_y)</b></div>
+        <p>A product (xᵢ − x̄)(yᵢ − ȳ) is positive when the point is above both means or below both, negative otherwise, so the sign of Sxy says the direction of the relationship. The covariance depends on the units, which makes its size hard to read; dividing by the two standard deviations gives r, a pure number. Equivalently, r is (almost) the average product of the z-scores zₓ = (x − x̄)/sₓ and z_y = (y − ȳ)/s_y: <span class="formula">r = Σ zₓ z_y / (n − 1)</span>.</p>
+        <div class="chart-title">The computation, row by row (first 10 rows; the totals use all n rows)</div>
+        <div class="scroll"><table class="report-table" id="compTable"></table></div>
+        <div class="tiles" id="corTiles"></div>
+
+        <div class="d-sub">Why −1 ≤ r ≤ 1</div>
+        <p>The shortest proof I found uses the z-scores. Since Σ zₓ² = Σ z_y² = n − 1 and Σ zₓ z_y = (n − 1) r,</p>
+        <div class="msg"><b>0 ≤ Σ (zₓ ± z_y)² = (n − 1) + (n − 1) ± 2(n − 1) r = 2(n − 1)(1 ± r)</b></div>
+        <p>With the + sign this gives r ≥ −1, with the − sign r ≤ 1. Equality needs every term to be 0, that is z_y = zₓ for every point (r = 1) or z_y = −zₓ (r = −1): all the points lie exactly on a straight line.</p>
+
+        <div class="d-sub">r does not depend on the units</div>
+        <p>Changing units multiplies x by c₁ and y by c₂ (and may add constants). The covariance and the slopes change, r does not, because every factor cancels. Here the same data in metric units:</p>
+        <div class="scroll"><table class="report-table" id="unitTable"></table></div>
+
+        <div class="d-sub">What r measures, on the real data</div>
+        <div class="scroll"><table class="report-table" id="allCorTable"></table></div>
+        <p>r measures only how close the points are to <b>a straight line</b>. It does not say whether the relationship is really linear, it can be changed a lot by a single extreme point, and it does not say what causes what. Step 6 comes back to these limits with the same data.</p>
+      </section>
+
+      <section id="d2">
+        <div class="d-head"><div><div class="d-tag">Step 3</div><div class="d-title">Regression: finding a and b by least squares</div></div></div>
+        <p>Correlation is symmetric and only measures association. <b>Regression</b> goes one step further: it chooses a direction (predict Y from X) and gives a rule, the line <b>ŷ = a + b x</b>. Among all lines, least squares chooses the one that makes the sum of squared vertical errors eᵢ = yᵢ − (a + b xᵢ) as small as possible:</p>
+        <div class="msg"><b>SSE(a, b) = Σ (yᵢ − a − b xᵢ)² &nbsp; → &nbsp; minimum</b></div>
+        <div class="d-sub">Solving for a and b</div>
+        <ol>
+          <li><b>Derivative in a.</b> ∂SSE/∂a = −2 Σ (yᵢ − a − b xᵢ) = 0 gives Σ yᵢ = n a + b Σ xᵢ, and dividing by n: <span class="formula">a = ȳ − b x̄</span>. The best line always passes through the point of the means (x̄, ȳ).</li>
+          <li><b>Put this a back.</b> Then yᵢ − a − b xᵢ = (yᵢ − ȳ) − b (xᵢ − x̄), and expanding the square, SSE becomes a function of b alone: <span class="formula">SSE(b) = Syy − 2 b Sxy + b² Sxx</span>.</li>
+          <li><b>Minimise the parabola.</b> Since Sxx &gt; 0 this is a parabola that opens upward, so its only stationary point is the minimum: SSE′(b) = 2 b Sxx − 2 Sxy = 0 gives <span class="formula">b = Sxy / Sxx</span>.</li>
+          <li><b>The minimum value.</b> Substituting b: <span class="formula">SSE_min = Syy − Sxy² / Sxx = Syy (1 − r²)</span>. So r² = 1 − SSE_min / Syy is the share of the variability of y that the line explains (R²), and SSE_min ≥ 0 gives again |r| ≤ 1.</li>
+        </ol>
+        <div class="msg"><b>b = Sxy / Sxx = r · s_y / sₓ &nbsp;&nbsp;&nbsp; a = ȳ − b x̄</b></div>
+        <p>The link with correlation is in the first formula: the slope is r rescaled into the units of the data. A slope tells how many units of y change for one unit of x; r tells the same thing in standard deviations.</p>
+
+        <div class="d-sub">Try to beat least squares</div>
+        <p>Move the line yourself. The residuals of your line are drawn in orange; the purple line is the least-squares one. No position of the sliders gives a smaller SSE than the minimum.</p>
+        <div class="range-row"><label for="aIn">intercept a</label><input type="range" id="aIn" min="0" max="1" step="0.001"><output id="aOut"></output></div>
+        <div class="range-row"><label for="bIn">slope b</label><input type="range" id="bIn" min="0" max="1" step="0.001"><output id="bOut"></output></div>
+        <div class="row"><label class="muted"><input type="checkbox" id="lockIn" checked> keep my line through (x̄, ȳ), so a = ȳ − b x̄</label><button class="btn-action btn-subtle btn-inline" id="btnBest">Reset to least squares</button></div>
+        <div class="tiles" id="lsTiles"></div>
+        <div class="grid2">
+          <div><div class="chart-title">Data, my line (orange) and the least-squares line (purple)</div><div class="chart" id="chLs"></div></div>
+          <div><div class="chart-title">SSE as a function of the slope b (with a = ȳ − b x̄)</div><div class="chart" id="chSse"></div></div>
+        </div>
+        <div class="d-sub">Checking the fitted line</div>
+        <p>Two consequences of the equations above can be checked on the residuals: Σ eᵢ = 0 (from the derivative in a) and Σ xᵢ eᵢ = 0 (from the derivative in b), so the residuals are uncorrelated with x. A residual plot with a visible pattern means that a straight line is not the right shape.</p>
+        <div class="tiles" id="resTiles"></div>
+        <div class="chart-title">Residuals eᵢ against xᵢ</div>
+        <div class="chart" id="chRes"></div>
+        <div class="note" id="resNote"></div>
+      </section>
+
+      <section id="d3">
+        <div class="d-head"><div><div class="d-tag">Step 4</div><div class="d-title">The two regression lines and r as their geometric mean</div></div></div>
+        <p>Predicting Y from X and predicting X from Y are two different problems. The first minimises the vertical errors, the second the horizontal ones, and the same computation with the roles exchanged gives the second line:</p>
+        <div class="grid2">
+          <div class="card2"><h4>Y on X</h4><p><span class="formula">ŷ = a + b x</span></p><p><span class="formula">b = Sxy / Sxx = r · s_y / sₓ</span>, &nbsp; a = ȳ − b x̄</p></div>
+          <div class="card2"><h4>X on Y</h4><p><span class="formula">x̂ = a′ + b′ y</span></p><p><span class="formula">b′ = Sxy / Syy = r · sₓ / s_y</span>, &nbsp; a′ = x̄ − b′ ȳ</p></div>
+        </div>
+        <div class="msg"><b>b · b′ = Sxy² / (Sxx · Syy) = r² &nbsp;&nbsp; ⇒ &nbsp;&nbsp; r = ± √(b · b′)</b>, with the sign of Sxy</div>
+        <p>Sxx and Syy are positive, so b and b′ both have the sign of Sxy, which is also the sign of r: their product is never negative, and its square root, the <b>geometric mean</b> of the two regression coefficients, is |r|. Taking it with their common sign gives r itself.</p>
+        <div class="tiles" id="twoTiles"></div>
+        <div class="legend"><span><i style="background:#7c3aed"></i>Y on X</span><span><i class="dash" style="color:#d97706"></i>X on Y</span><span><i class="box" style="background:#e11d48"></i>(x̄, ȳ)</span></div>
+        <div class="chart" id="chTwo"></div>
+        <div class="note" id="twoNote"></div>
+
+        <div class="d-sub">The check on every dataset</div>
+        <p>The identity is exact algebra, so the difference between r and the signed geometric mean is 0 apart from rounding in the last digit of the computer (about 10⁻¹⁶). Here for every pair of columns of every dataset, including your own data if you entered them in step 1:</p>
+        <div class="scroll"><table class="report-table" id="verTable"></table></div>
+
+        <div class="d-sub">Why the two lines are different</div>
+        <p>Drawn in the same (x, y) plane, the line of X on Y has slope 1/b′ = s_y / (r sₓ), while the line of Y on X has slope r · s_y / sₓ. They coincide only when r² = 1. When r = 0, b = b′ = 0: the first line is horizontal (y = ȳ) and the second is vertical (x = x̄), so they are perpendicular. In between, the smaller |r|, the wider the angle between them.</p>
+        <p id="predText"></p>
+      </section>
+
+      <section id="d4">
+        <div class="d-head"><div><div class="d-tag">Step 5</div><div class="d-title">Independence implies uncorrelation</div></div></div>
+        <p>Here X and Y are random variables, not data: the theorem is about their distributions. X and Y are <b>independent</b> when every joint probability factorises, P(X = x, Y = y) = P(X = x) · P(Y = y) (for continuous variables: the joint density is f(x, y) = f_X(x) f_Y(y)). They are <b>uncorrelated</b> when Cov(X, Y) = 0.</p>
+        <div class="card2">
+          <h4>Theorem</h4>
+          <p>If X and Y are independent and have finite variances, then Cov(X, Y) = 0, and so ρ(X, Y) = 0 whenever both variances are positive.</p>
+          <h4>Proof</h4>
+          <ol>
+            <li><b>A formula for the covariance.</b> With μ_X = E[X], μ_Y = E[Y], expanding the product and using linearity of the expected value:
+              <br><span class="formula">Cov(X, Y) = E[(X − μ_X)(Y − μ_Y)] = E[XY] − μ_X E[Y] − μ_Y E[X] + μ_X μ_Y = E[XY] − E[X] E[Y]</span></li>
+            <li><b>E[XY] factorises</b> (discrete case). Using the joint distribution and then independence:
+              <br><span class="formula">E[XY] = Σₓ Σ_y x y P(X = x, Y = y) = Σₓ Σ_y x P(X = x) · y P(Y = y)</span>
+              <br>In each term the part with x does not depend on y, so the double sum splits into a product of two single sums:
+              <br><span class="formula">= ( Σₓ x P(X = x) ) · ( Σ_y y P(Y = y) ) = E[X] · E[Y]</span>
+              <br>The sums converge absolutely because finite variances imply finite E|X| and E|Y|. In the continuous case the same steps work with integrals: ∫∫ x y f_X(x) f_Y(y) dx dy = ∫ x f_X(x) dx · ∫ y f_Y(y) dy.</li>
+            <li><b>Conclusion.</b> Cov(X, Y) = E[X]E[Y] − E[X]E[Y] = 0, and ρ = Cov(X, Y) / (σ_X σ_Y) = 0. &nbsp; ∎</li>
+          </ol>
+          <p>The same argument works for any functions g, h: independence gives E[g(X) h(Y)] = E[g(X)] E[h(Y)], so Cov(g(X), h(Y)) = 0 for <b>all</b> g and h. Uncorrelation only asks this for g(x) = x and h(y) = y. This is why independence is a much stronger property.</p>
+          <p><b>What it means for regression.</b> The population slope of Y on X is β = Cov(X, Y) / σ_X² = ρ · σ_Y / σ_X. If X and Y are independent, Cov(X, Y) = 0, so β = 0 and the regression line is horizontal, y = E[Y]: knowing x does not change the prediction of Y. In a sample the cloud of points has no tilt and the fitted line is almost flat, as in the dice example below.</p>
+        </div>
+
+        <div class="d-sub">A check with two independent dice</div>
+        <p>For two fair dice thrown independently, each of the 36 pairs has probability 1/36 = (1/6)(1/6), E[X] = E[Y] = 3.5 and E[XY] = (1/36) Σ x y = (21 · 21)/36 = 12.25 = 3.5 · 3.5, so Cov = 0. In a <i>sample</i>, however, r is never exactly 0: it fluctuates around 0, with a standard deviation of about 1/√(n − 1). The same √n as in homework 8.</p>
+        <div class="row"><label>pairs per sample n <select id="rnN" class="param-input-box" style="width:auto"><option>10</option><option selected>30</option><option>100</option><option>1000</option></select></label><span class="muted">2,000 samples of independent dice</span></div>
+        <div class="tiles" id="rnTiles"></div>
+        <div class="legend"><span><i class="box" style="background:rgba(124,58,237,.55)"></i>sample r</span><span><i class="dash" style="color:#e11d48"></i>± 2/√n</span></div>
+        <div class="chart" id="chRn"></div>
+
+        <div class="d-sub">The converse is false: two examples of my own</div>
+        <div class="grid2">
+          <div class="card2">
+            <h4>One die, two questions</h4>
+            <p>Throw one fair die: X is the face, Y = 1 if the face is "extreme" (1 or 6) and Y = 0 otherwise.</p>
+            <div class="scroll"><table class="report-table" id="dieTable"></table></div>
+            <p id="dieText"></p>
+          </div>
+          <div class="card2">
+            <h4>The random sign</h4>
+            <p>Let X be standard normal and S = +1 or −1 with probability ½ each, independent of X, and Y = S · X. Then Y is also standard normal, and Cov(X, Y) = E[S X²] = E[S] E[X²] = 0 · 1 = 0. But |Y| = |X| always: knowing X, Y can only be X or −X. The points form an "X" shape, a perfect dependence that a straight line cannot see.</p>
+            <div class="chart" id="chSign"></div>
+            <p id="signText" class="muted"></p>
+          </div>
+        </div>
+        <p>The second example also shows that two variables that are each normally distributed can be uncorrelated and still dependent. Only if (X, Y) is <b>jointly</b> normal (a bivariate normal distribution) does ρ = 0 imply independence, because then the joint density factorises.</p>
+      </section>
+
+      <section id="d5">
+        <div class="d-head"><div><div class="d-tag">Step 6</div><div class="d-title">What I learned from the real data, and conclusions</div></div></div>
+        <div class="grid2">
+          <div class="card2">
+            <h4>Cars: a high r, but not a straight line</h4>
+            <p id="carsText"></p>
+          </div>
+          <div class="card2">
+            <h4>Women: r computed on averages</h4>
+            <p id="womenText"></p>
+          </div>
+          <div class="card2">
+            <h4>Trees: a strong r for a curved relationship</h4>
+            <p id="treesText"></p>
+          </div>
+          <div class="card2">
+            <h4>Correlation is not causation</h4>
+            <p>In all three datasets the direction is clear from physics or biology: speed affects the stopping distance, the size of a tree determines its volume. But r would be exactly the same with X and Y exchanged, and in other data a high r can come from a third variable that drives both. Regression describes how the mean of Y changes with x in the data; it does not, by itself, say what would happen if we changed x.</p>
+          </div>
+        </div>
+        <div class="d-sub">Conclusions</div>
+        <ul>
+          <li>The correlation coefficient r = Sxy / √(Sxx Syy) measures the direction and strength of the <b>linear</b> relationship between two variables. It lies between −1 and 1, equals ±1 only when the points are on a line, and does not depend on the units.</li>
+          <li>The least-squares line of Y on X has b = Sxy / Sxx = r s_y / sₓ and a = ȳ − b x̄: it passes through (x̄, ȳ), its residuals sum to 0, and it explains a share r² of the variability of y.</li>
+          <li>The regression of X on Y has b′ = Sxy / Syy. The two lines differ unless r² = 1, and b · b′ = r², so r is the geometric mean of the two regression coefficients with their common sign. I verified this on every pair of every dataset.</li>
+          <li>Independence gives E[XY] = E[X] E[Y], hence zero covariance and zero correlation. The converse is false: the die and the random sign are uncorrelated but dependent, because r only detects linear dependence.</li>
+        </ul>
+        <div class="d-sub">Sources</div>
+        <ul>
+          <li><b>cars</b>: M. Ezekiel (1930), <i>Methods of Correlation Analysis</i>, Wiley; in R as <a href="https://search.r-project.org/CRAN/refmans/datasets/html/cars.html" target="_blank" rel="noopener">datasets::cars</a> (speed in mph, stopping distance in ft, recorded in the 1920s).</li>
+          <li><b>trees</b>: T. A. Ryan, B. L. Joiner and B. F. Ryan (1976), <i>The Minitab Student Handbook</i>, Duxbury Press; H. A. Meyer (1953), <i>Forest Mensuration</i>; in R as <a href="https://search.r-project.org/R/refmans/datasets/html/trees.html" target="_blank" rel="noopener">datasets::trees</a> (31 felled black cherry trees; "Girth" is actually the diameter in inches at 4 ft 6 in).</li>
+          <li><b>women</b>: <i>The World Almanac and Book of Facts</i> (1975); D. R. McNeil (1977), <i>Interactive Data Analysis</i>, Wiley; in R as <a href="https://search.r-project.org/CRAN/refmans/datasets/html/women.html" target="_blank" rel="noopener">datasets::women</a> (average heights and weights of American women aged 30–39).</li>
+          <li>W. S. Robinson (1950), "Ecological correlations and the behavior of individuals", <i>American Sociological Review</i> 15(3), 351–357: correlations computed on group averages.</li>
+          <li>I checked that my values for the real data coincide with R's: cars ŷ = −17.579 + 3.932 x, trees (Volume on Girth) ŷ = −36.943 + 5.066 x, women ŷ = −87.517 + 3.450 x.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sum = a => a.reduce((x, y) => x + y, 0);
+const fx = (v, d = 4) => !Number.isFinite(v) ? '–' : Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(2) : v.toFixed(d);
+const sgn = v => v < 0 ? '−' : '+';
+const pct = (v, d = 1) => Number.isFinite(v) ? (100 * v).toFixed(d) + '%' : '–';
+
+function mulberry32(a) {
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const seed = () => Math.round(Number($('seedIn').value)) || 0;
+const gauss = r => { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+
+const SPEED = [4, 4, 7, 7, 8, 9, 10, 10, 10, 11, 11, 12, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14, 14, 15, 15, 15, 16, 16, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 20, 20, 20, 20, 20, 22, 23, 24, 24, 24, 24, 25];
+const DIST = [2, 10, 4, 22, 16, 10, 18, 26, 34, 17, 28, 14, 20, 24, 28, 26, 34, 34, 46, 26, 36, 60, 80, 20, 26, 54, 32, 40, 32, 40, 50, 42, 56, 76, 84, 36, 46, 68, 32, 48, 52, 56, 64, 66, 54, 70, 92, 93, 120, 85];
+const GIRTH = [8.3, 8.6, 8.8, 10.5, 10.7, 10.8, 11.0, 11.0, 11.1, 11.2, 11.3, 11.4, 11.4, 11.7, 12.0, 12.9, 12.9, 13.3, 13.7, 13.8, 14.0, 14.2, 14.5, 16.0, 16.3, 17.3, 17.5, 17.9, 18.0, 18.0, 20.6];
+const HEIGHT = [70, 65, 63, 72, 81, 83, 66, 75, 80, 75, 79, 76, 76, 69, 75, 74, 85, 86, 71, 64, 78, 80, 74, 72, 77, 81, 82, 80, 80, 80, 87];
+const VOLUME = [10.3, 10.3, 10.2, 16.4, 18.8, 19.7, 15.6, 18.2, 22.6, 19.9, 24.2, 21.0, 21.4, 21.3, 19.1, 22.2, 33.8, 27.4, 25.7, 24.9, 34.5, 31.7, 36.3, 38.3, 42.6, 55.4, 55.7, 58.3, 51.5, 51.0, 77.0];
+const W_H = [58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72];
+const W_W = [115, 117, 120, 123, 126, 129, 132, 135, 139, 142, 146, 150, 154, 159, 164];
+
+const REAL = {
+  cars: { names: ['speed', 'dist'], units: ['mph', 'ft'], conv: [[1.609344, 'km/h'], [0.3048, 'm']], cols: [SPEED, DIST], x: 0, y: 1,
+    text: 'Speed of 50 cars and the distance they needed to stop, measured in the 1920s. This is the dataset with which the economist Mordecai Ezekiel illustrated correlation in his 1930 book. X = speed (miles per hour), Y = stopping distance (feet).',
+    src: '<b>Source.</b> M. Ezekiel (1930), <i>Methods of Correlation Analysis</i>, Wiley; R dataset <i>cars</i>.' },
+  trees: { names: ['Girth', 'Height', 'Volume'], units: ['in', 'ft', 'ft³'], conv: [[2.54, 'cm'], [0.3048, 'm'], [0.0283168466, 'm³']], cols: [GIRTH, HEIGHT, VOLUME], x: 0, y: 2,
+    text: 'Measurements of 31 felled black cherry trees: the diameter at 4 ft 6 in above the ground (called "Girth" in the data, in inches), the height (feet) and the volume of timber (cubic feet). Three columns, so three different pairs can be studied.',
+    src: '<b>Source.</b> Ryan, Joiner and Ryan (1976), <i>The Minitab Student Handbook</i>; Meyer (1953), <i>Forest Mensuration</i>; R dataset <i>trees</i>.' },
+  women: { names: ['height', 'weight'], units: ['in', 'lb'], conv: [[2.54, 'cm'], [0.45359237, 'kg']], cols: [W_H, W_W], x: 0, y: 1,
+    text: 'Average weight of American women aged 30–39 for each height from 58 to 72 inches, as published in the World Almanac of 1975. Each point is not one woman but the average of a group of women of the same height.',
+    src: '<b>Source.</b> <i>The World Almanac and Book of Facts</i> (1975), reported in McNeil (1977); R dataset <i>women</i>.' }
+};
+const ORDER_REAL = [['cars', 0, 1], ['trees', 0, 2], ['trees', 0, 1], ['trees', 1, 2], ['women', 0, 1]];
+
+function makeDataset(id) {
+  if (REAL[id]) return { id, ...REAL[id] };
+  const r = mulberry32(seed() * 7919 + (id === 'dice' ? 1 : 2));
+  if (id === 'dice') {
+    const n = 60, X = [], Y = [];
+    for (let i = 0; i < n; i++) { X.push(1 + Math.floor(r() * 6)); Y.push(1 + Math.floor(r() * 6)); }
+    return { id, names: ['die1', 'die2'], units: ['', ''], cols: [X, Y], x: 0, y: 1,
+      text: 'Sixty throws of two fair dice, simulated independently with the chosen seed: X is the first die, Y the second. Since they are independent, the true correlation is 0; the sample r is only approximately 0.',
+      src: '<b>Source.</b> Simulated in the browser (seeded generator).' };
+  }
+  const n = 200, X = [], Y = [];
+  for (let i = 0; i < n; i++) { const x = gauss(r); X.push(+x.toFixed(3)); Y.push(+((r() < 0.5 ? -1 : 1) * x).toFixed(3)); }
+  return { id, names: ['X', 'Y'], units: ['', ''], cols: [X, Y], x: 0, y: 1,
+    text: 'Two hundred pairs where X is standard normal and Y = S · X, with S = ±1 chosen by a fair coin independently of X (step 5). X and Y are uncorrelated but completely dependent: |Y| = |X|.',
+    src: '<b>Source.</b> Simulated in the browser (seeded generator).' };
+}
+
+function stats(X, Y) {
+  const n = X.length, mx = sum(X) / n, my = sum(Y) / n;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { const dx = X[i] - mx, dy = Y[i] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+  const b = sxy / sxx, a = my - b * mx, b2 = sxy / syy, a2 = mx - b2 * my, r = sxy / Math.sqrt(sxx * syy);
+  let sse = 0, se = 0, sxe = 0;
+  for (let i = 0; i < n; i++) { const e = Y[i] - a - b * X[i]; sse += e * e; se += e; sxe += X[i] * e; }
+  return { n, mx, my, sxx, syy, sxy, sx: Math.sqrt(sxx / (n - 1)), sy: Math.sqrt(syy / (n - 1)), cov: sxy / (n - 1), b, a, b2, a2, r, sse, se, sxe };
+}
+
+let CLIP = 0;
+function niceTicks(lo, hi, k = 5) {
+  const span = hi - lo, step0 = span / k, mag = 10 ** Math.floor(Math.log10(step0)), f = step0 / mag;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * span; v += step) out.push(+v.toPrecision(10));
+  return out;
+}
+function frame(o) {
+  const W = o.W || 760, H = o.H || 300, L = o.L || 58, R = 16, T = 14, B = 40;
+  const sx = v => L + (v - o.x0) / (o.x1 - o.x0) * (W - L - R);
+  const sy = v => T + (1 - (v - o.y0) / (o.y1 - o.y0)) * (H - T - B);
+  let g = '';
+  for (const v of o.xt || niceTicks(o.x0, o.x1)) g += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${H - B}" stroke="#e2e8f0"/><text x="${sx(v)}" y="${H - B + 14}" text-anchor="middle">${o.xf ? o.xf(v) : v}</text>`;
+  for (const v of o.yt || niceTicks(o.y0, o.y1)) g += `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end">${o.yf ? o.yf(v) : v}</text>`;
+  const id = 'clip' + (++CLIP);
+  return { sx, sy, W, H, L, R, T, B,
+    svg: (inner, over = '') => `<svg viewBox="0 0 ${W} ${H}" font-family="Inter, sans-serif" font-size="11" fill="#475569">${g}<clipPath id="${id}"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath><g clip-path="url(#${id})">${inner}</g><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#cbd5e1"/>${over}<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" font-weight="700">${o.xl || ''}</text>${o.yl ? `<text transform="translate(13 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" font-weight="700">${o.yl}</text>` : ''}</svg>` };
+}
+function bounds(v) { const lo = Math.min(...v), hi = Math.max(...v), p = (hi - lo) * 0.08 || 1; return [lo - p, hi + p]; }
+const label = k => `${DS.names[k]}${DS.units[k] ? ' (' + DS.units[k] + ')' : ''}`;
+function scatter(el, X, Y, o = {}) {
+  const [x0, x1] = bounds(X), [y0, y1] = bounds(Y), F = frame({ x0, x1, y0, y1, W: o.W, H: o.H, xl: o.xl, yl: o.yl });
+  const jit = DS.id === 'dice' ? mulberry32(5) : null;
+  let g = o.under ? o.under(F, x0, x1, y0, y1) : '';
+  X.forEach((x, i) => { const jx = jit ? (jit() - 0.5) * 0.3 : 0, jy = jit ? (jit() - 0.5) * 0.3 : 0; g += `<circle cx="${F.sx(x + jx).toFixed(1)}" cy="${F.sy(Y[i] + jy).toFixed(1)}" r="${X.length > 120 ? 2.6 : 3.6}" fill="#0f172a" fill-opacity="0.6"/>`; });
+  if (o.over) g += o.over(F, x0, x1, y0, y1);
+  $(el).innerHTML = F.svg(g);
+}
+const seg = (F, x1, y1, x2, y2, col, w = 2, extra = '') => `<line x1="${F.sx(x1).toFixed(1)}" y1="${F.sy(y1).toFixed(1)}" x2="${F.sx(x2).toFixed(1)}" y2="${F.sy(y2).toFixed(1)}" stroke="${col}" stroke-width="${w}" ${extra}/>`;
+
+let DS = null, S = null, X = [], Y = [];
+
+function fillXY() {
+  const opt = (i, sel) => `<option value="${i}"${sel ? ' selected' : ''}>${esc(DS.names[i])}</option>`;
+  $('xIn').innerHTML = DS.names.map((_, i) => opt(i, i === DS.x)).join('');
+  $('yIn').innerHTML = DS.names.map((_, i) => opt(i, i === DS.y)).join('');
+}
+function load() {
+  DS = makeDataset($('dsIn').value);
+  $('csvIn').value = DS.names.join(',') + '\n' + DS.cols[0].map((_, i) => DS.cols.map(c => c[i]).join(',')).join('\n');
+  $('csvMsg').textContent = '';
+  fillXY(); analyse();
+}
+function fromTextarea() {
+  try {
+    const lines = $('csvIn').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (lines.length < 4) throw Error('write a header line and at least three rows');
+    const sep = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : lines[0].includes(',') ? ',' : /\s+/;
+    const names = lines[0].split(sep).map(s => s.trim()).filter(Boolean);
+    if (names.length < 2) throw Error('the header needs at least two column names');
+    const cols = names.map(() => []);
+    lines.slice(1).forEach((l, k) => {
+      const v = l.split(sep).map(s => s.trim()).filter(s => s !== '');
+      if (v.length !== names.length) throw Error(`line ${k + 2} must have ${names.length} values`);
+      v.forEach((t, j) => { const num = Number(t); if (!Number.isFinite(num)) throw Error(`line ${k + 2}: "${t}" is not a number (use a decimal point)`); cols[j].push(num); });
+    });
+    cols.forEach((c, j) => { if (Math.max(...c) === Math.min(...c)) throw Error(`column "${names[j]}" is constant: its variance is 0`); });
+    DS = { id: 'custom', names, units: names.map(() => ''), cols, x: 0, y: 1, text: 'Data entered by hand in the box below.', src: '<b>Source.</b> Data entered by hand.' };
+    $('dsIn').querySelector('option[value=custom]').disabled = false;
+    $('dsIn').value = 'custom';
+    $('csvMsg').innerHTML = `<span class="good">${cols[0].length} rows read</span>`;
+    fillXY(); analyse();
+  } catch (e) { $('csvMsg').innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
+}
+function analyse() {
+  DS.x = Number($('xIn').value); DS.y = Number($('yIn').value);
+  if (DS.x === DS.y) { $('csvMsg').innerHTML = '<span class="bad">choose two different columns for X and Y</span>'; return; }
+  X = DS.cols[DS.x]; Y = DS.cols[DS.y]; S = stats(X, Y);
+  renderData(); renderCorr(); setupLs(); renderTwo(); renderVer(); renderSide();
+}
+
+function renderSide() {
+  $('sideR').textContent = S.r.toFixed(3); $('sideB').textContent = fx(S.b, 3); $('sideB2').textContent = fx(S.b2, 3);
+  $('sideNote').innerHTML = `${esc(DS.names[DS.x])} → ${esc(DS.names[DS.y])}, n = ${S.n}. ${DS.src.replace('<b>Source.</b> ', '')}`;
+  nodeVal[0] = `${S.n} pairs · ${DS.names[DS.x]} vs ${DS.names[DS.y]}`; nodeVal[1] = `r = ${S.r.toFixed(3)}`;
+  nodeVal[2] = `ŷ = ${fx(S.a, 2)} ${sgn(S.b)} ${fx(Math.abs(S.b), 3)}x`; nodeVal[3] = `√(b·b′) = ${Math.sqrt(S.b * S.b2).toFixed(3)}`;
+  drawSteps();
+}
+
+function renderData() {
+  $('dsText').innerHTML = DS.text; $('dsSource').innerHTML = DS.src;
+  $('scTitle').textContent = `${DS.names[DS.y]} against ${DS.names[DS.x]}, with the point of the means (x̄, ȳ)`;
+  scatter('chData', X, Y, { xl: label(DS.x), yl: label(DS.y), over: F => `<line x1="${F.sx(S.mx)}" x2="${F.sx(S.mx)}" y1="${F.T}" y2="${F.H - F.B}" stroke="#e11d48" stroke-dasharray="4 4"/><line x1="${F.L}" x2="${F.W - F.R}" y1="${F.sy(S.my)}" y2="${F.sy(S.my)}" stroke="#e11d48" stroke-dasharray="4 4"/><rect x="${F.sx(S.mx) - 5}" y="${F.sy(S.my) - 5}" width="10" height="10" fill="#e11d48"/>` });
+  $('descTiles').innerHTML = [['n', S.n], [`mean x̄ (${DS.names[DS.x]})`, fx(S.mx, 3)], [`sd sₓ`, fx(S.sx, 3)], [`mean ȳ (${DS.names[DS.y]})`, fx(S.my, 3)], ['sd s_y', fx(S.sy, 3)]].map(([a, b]) => `<div>${esc(a)}<b>${b}</b></div>`).join('');
+}
+
+function renderCorr() {
+  const rows = X.map((x, i) => { const dx = x - S.mx, dy = Y[i] - S.my; return [i + 1, x, Y[i], dx, dy, dx * dy, dx / S.sx, dy / S.sy, dx * dy / (S.sx * S.sy)]; });
+  const tot = [null, sum(X), sum(Y), 0, 0, S.sxy, 0, 0, sum(rows.map(r => r[8]))];
+  rows.forEach(r => { tot[3] += r[3]; tot[4] += r[4]; tot[6] += r[6]; tot[7] += r[7]; });
+  const head = ['i', 'xᵢ', 'yᵢ', 'xᵢ − x̄', 'yᵢ − ȳ', '(xᵢ − x̄)(yᵢ − ȳ)', 'zₓ', 'z_y', 'zₓ · z_y'];
+  const cell = (v, j) => j === 0 ? v : j <= 2 ? +v.toPrecision(6) : Math.abs(v) < 5e-10 ? '0.000' : v.toFixed(3);
+  $('compTable').innerHTML = `<thead><tr>${head.map(h => `<th class="m c">${h}</th>`).join('')}</tr></thead><tbody>` +
+    rows.slice(0, 10).map(r => `<tr>${r.map((v, j) => `<td class="m c">${cell(v, j)}</td>`).join('')}</tr>`).join('') +
+    (rows.length > 10 ? `<tr><td class="m c" colspan="9">… ${rows.length - 10} more rows …</td></tr>` : '') +
+    `<tr><td class="m c"><b>Σ</b></td>${tot.slice(1).map((v, j) => `<td class="m c"><b>${cell(v, j + 1)}</b></td>`).join('')}</tr></tbody>`;
+  $('corTiles').innerHTML = [['Sxx', fx(S.sxx, 2)], ['Syy', fx(S.syy, 2)], ['Sxy', fx(S.sxy, 2)], ['covariance Sxy/(n−1)', fx(S.cov, 3)], ['r = Sxy / √(Sxx Syy)', S.r.toFixed(4)], ['Σ zₓ z_y / (n − 1)', (tot[8] / (S.n - 1)).toFixed(4)], ['r²', (S.r * S.r).toFixed(4)]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+
+  const cv = DS.conv ? [DS.conv[DS.x], DS.conv[DS.y]] : [[10, '×10'], [10, '×10']];
+  const X2 = X.map(v => v * cv[0][0] + (DS.conv ? 0 : 5)), Y2 = Y.map(v => v * cv[1][0] + (DS.conv ? 0 : 5)), S2 = stats(X2, Y2);
+  const u = (k, unit) => `${DS.names[k]} in ${unit}`;
+  $('unitTable').innerHTML = `<thead><tr><th>version</th><th class="m c">covariance</th><th class="m c">slope b (Y on X)</th><th class="m c">slope b′ (X on Y)</th><th class="m c">r</th></tr></thead><tbody>` +
+    `<tr><td>${DS.conv ? `${esc(u(DS.x, DS.units[DS.x]))}, ${esc(u(DS.y, DS.units[DS.y]))}` : 'original values'}</td><td class="m c">${fx(S.cov, 4)}</td><td class="m c">${fx(S.b, 4)}</td><td class="m c">${fx(S.b2, 4)}</td><td class="m c"><b>${S.r.toFixed(6)}</b></td></tr>` +
+    `<tr><td>${DS.conv ? `${esc(u(DS.x, cv[0][1]))}, ${esc(u(DS.y, cv[1][1]))}` : 'every value ×10 + 5'}</td><td class="m c">${fx(S2.cov, 4)}</td><td class="m c">${fx(S2.b, 4)}</td><td class="m c">${fx(S2.b2, 4)}</td><td class="m c"><b>${S2.r.toFixed(6)}</b></td></tr></tbody>`;
+
+  $('allCorTable').innerHTML = `<thead><tr><th>dataset</th><th>X</th><th>Y</th><th class="m c">n</th><th class="m c">r</th><th class="m c">r²</th><th>reading</th></tr></thead><tbody>` +
+    ORDER_REAL.map(([id, i, j]) => { const d = REAL[id], s = stats(d.cols[i], d.cols[j]), a = Math.abs(s.r); return `<tr><td><b>${id}</b></td><td>${d.names[i]}</td><td>${d.names[j]}</td><td class="m c">${s.n}</td><td class="m c">${s.r.toFixed(3)}</td><td class="m c">${(s.r * s.r).toFixed(3)}</td><td>${a > 0.95 ? 'almost a straight line' : a > 0.75 ? 'strong' : a > 0.4 ? 'moderate: a clear trend with a lot of scatter' : 'weak'}</td></tr>`; }).join('') + '</tbody>';
+}
+
+let LS = null;
+function setupLs() {
+  const kb = Math.max(Math.abs(S.b), S.sy / S.sx) * 1.5;
+  LS = { b0: S.b - kb, b1: S.b + kb };
+  const aSpan = Math.abs(S.a) + kb * (Math.abs(S.mx) + 2 * S.sx) + 2 * S.sy;
+  LS.a0 = S.a - aSpan; LS.a1 = S.a + aSpan;
+  const bi = $('bIn'), ai = $('aIn');
+  bi.min = LS.b0; bi.max = LS.b1; bi.step = (LS.b1 - LS.b0) / 1000;
+  ai.min = LS.a0; ai.max = LS.a1; ai.step = (LS.a1 - LS.a0) / 1000;
+  const r = mulberry32(seed() + 77);
+  bi.value = S.b + (r() < 0.5 ? -1 : 1) * kb * 0.45;
+  ai.value = S.my - Number(bi.value) * S.mx;
+  drawLs(); renderRes();
+}
+function drawLs() {
+  const lock = $('lockIn').checked, b = Number($('bIn').value);
+  if (lock) $('aIn').value = S.my - b * S.mx;
+  const a = Number($('aIn').value);
+  $('aIn').disabled = lock;
+  $('aOut').textContent = fx(a, 3); $('bOut').textContent = fx(b, 4);
+  let sse = 0; X.forEach((x, i) => { sse += (Y[i] - a - b * x) ** 2; });
+  $('lsTiles').innerHTML = [['SSE of my line', fx(sse, 2)], ['least-squares minimum', fx(S.sse, 2)], ['my SSE / minimum', (sse / S.sse).toFixed(3)], ['least squares: a', fx(S.a, 4)], ['least squares: b', fx(S.b, 4)]].map(([x, y]) => `<div>${x}<b>${y}</b></div>`).join('');
+  scatter('chLs', X, Y, { H: 300, xl: label(DS.x), yl: label(DS.y),
+    under: (F, x0, x1) => X.map((x, i) => seg(F, x, Y[i], x, a + b * x, '#d97706', 1.2, 'opacity="0.8"')).join('') + seg(F, x0, a + b * x0, x1, a + b * x1, '#d97706', 2.4) + seg(F, x0, S.a + S.b * x0, x1, S.a + S.b * x1, '#7c3aed', 2.4, 'stroke-dasharray="6 4"') });
+  const bs = Array.from({ length: 121 }, (_, i) => LS.b0 + (LS.b1 - LS.b0) * i / 120), ss = bs.map(v => S.syy - 2 * v * S.sxy + v * v * S.sxx);
+  const ymax = Math.max(...ss) * 1.05, F = frame({ x0: LS.b0, x1: LS.b1, y0: 0, y1: ymax, H: 300, xf: v => +v.toPrecision(3), yf: v => v >= 1e4 ? (v / 1000) + 'k' : v, xl: 'slope b', yl: 'SSE(b)' });
+  const curSse = S.syy - 2 * b * S.sxy + b * b * S.sxx;
+  let g = `<path d="${bs.map((v, i) => `${i ? 'L' : 'M'}${F.sx(v).toFixed(1)},${F.sy(ss[i]).toFixed(1)}`).join('')}" fill="none" stroke="#0284c7" stroke-width="2.4"/>`;
+  g += `<line x1="${F.sx(S.b)}" x2="${F.sx(S.b)}" y1="${F.T}" y2="${F.H - F.B}" stroke="#7c3aed" stroke-dasharray="6 4"/><circle cx="${F.sx(S.b)}" cy="${F.sy(S.sse)}" r="5" fill="#7c3aed"/>`;
+  g += `<circle cx="${F.sx(b)}" cy="${F.sy(curSse)}" r="6" fill="#d97706" stroke="white" stroke-width="2"/>`;
+  $('chSse').innerHTML = F.svg(g, `<text x="${F.sx(S.b) + 6}" y="${F.T + 14}" fill="#7c3aed" font-weight="700">b = Sxy/Sxx = ${fx(S.b, 3)}</text>`);
+}
+function renderRes() {
+  const E = X.map((x, i) => Y[i] - S.a - S.b * x);
+  $('resTiles').innerHTML = [['Σ eᵢ', fx(S.se, 3)], ['Σ xᵢ eᵢ', fx(S.sxe, 3)], ['SSE_min', fx(S.sse, 3)], ['Syy (1 − r²)', fx(S.syy * (1 - S.r * S.r), 3)], ['R² = 1 − SSE/Syy', (1 - S.sse / S.syy).toFixed(4)]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  scatter('chRes', X, E, { H: 240, xl: label(DS.x), yl: 'residual e', over: (F, x0, x1) => seg(F, x0, 0, x1, 0, '#7c3aed', 2) });
+  const n3 = Math.floor(S.n / 3), idx = X.map((x, i) => i).sort((i, j) => X[i] - X[j]);
+  const part = k => { const ids = k === 0 ? idx.slice(0, n3) : k === 1 ? idx.slice(n3, S.n - n3) : idx.slice(S.n - n3); return sum(ids.map(i => E[i])) / ids.length; };
+  const [l, m, h] = [part(0), part(1), part(2)];
+  let thr;
+  $('resNote').innerHTML = `Mean residual in the lowest third of x: ${fx(l, 2)}, middle third: ${fx(m, 2)}, highest third: ${fx(h, 2)}. ` +
+    (thr = 0.1 * Math.sqrt(S.sse / S.n), l > thr && h > thr && m < -thr ? 'The residuals are positive at both ends and negative in the middle, a U shape: the points follow a curve that bends upward, and a straight line is only an approximation (step 6).'
+      : l < -thr && h < -thr && m > thr ? 'The residuals are negative at both ends and positive in the middle: the points follow a curve that bends downward.'
+        : 'There is no clear U shape in the residuals' + (Math.abs(S.r) < 0.3 ? `, but the line explains only r² = ${pct(S.r * S.r)} of the variability: here x tells very little about y in a linear way.` : ': the straight line describes the trend reasonably well.'));
+}
+
+function renderTwo() {
+  const prod = S.b * S.b2, gm = Math.sign(S.sxy) * Math.sqrt(prod);
+  $('twoTiles').innerHTML = [['b (Y on X)', fx(S.b, 5)], ['b′ (X on Y)', fx(S.b2, 5)], ['b · b′', prod.toFixed(6)], ['r²', (S.r * S.r).toFixed(6)], ['sign · √(b · b′)', gm.toFixed(6)], ['r', S.r.toFixed(6)], ['|difference|', Math.abs(gm - S.r).toExponential(1)]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  scatter('chTwo', X, Y, { H: 330, xl: label(DS.x), yl: label(DS.y), over: (F, x0, x1, y0, y1) =>
+    seg(F, x0, S.a + S.b * x0, x1, S.a + S.b * x1, '#7c3aed', 2.6) + seg(F, S.a2 + S.b2 * y0, y0, S.a2 + S.b2 * y1, y1, '#d97706', 2.6, 'stroke-dasharray="7 4"') +
+    `<rect x="${F.sx(S.mx) - 5}" y="${F.sy(S.my) - 5}" width="10" height="10" fill="#e11d48"/>` });
+  const k1 = S.b * S.sx / S.sy, k2 = S.b2 === 0 ? Infinity : 1 / S.b2 * S.sx / S.sy;
+  const ang = Math.abs(Math.atan(k2) - Math.atan(k1)) * 180 / Math.PI;
+  $('twoNote').innerHTML = `Y on X: <b>ŷ = ${fx(S.a, 3)} ${sgn(S.b)} ${fx(Math.abs(S.b), 4)} x</b>. &nbsp; X on Y: <b>x̂ = ${fx(S.a2, 3)} ${sgn(S.b2)} ${fx(Math.abs(S.b2), 4)} y</b>. Both pass through (x̄, ȳ) = (${fx(S.mx, 2)}, ${fx(S.my, 2)}). ` +
+    `In standard units (each variable divided by its standard deviation) the two lines have slopes r = ${S.r.toFixed(3)} and 1/r = ${(1 / S.r).toFixed(3)}, and the angle between them is ${ang.toFixed(1)}°: ${Math.abs(S.r) > 0.95 ? 'almost 0, because r is close to ±1' : Math.abs(S.r) < 0.15 ? 'almost 90°, because r is close to 0' : 'the smaller |r|, the more the two lines open up'}.`;
+  const x0 = S.mx + S.sx, yh = S.my + S.r * S.sy, xb = S.mx + S.r * S.r * S.sx;
+  $('predText').innerHTML = `A concrete example with the current data. Take a value of ${esc(DS.names[DS.x])} one standard deviation above the mean, x = ${fx(x0, 2)}. The first line predicts ${esc(DS.names[DS.y])} = ${fx(yh, 2)}, only r = ${S.r.toFixed(2)} standard deviations above its mean. If I now use the second line to go back and predict ${esc(DS.names[DS.x])} from y = ${fx(yh, 2)}, I do not get ${fx(x0, 2)} again but ${fx(xb, 2)}, only r² = ${(S.r * S.r).toFixed(2)} standard deviations above x̄. Each prediction is pulled towards the mean of the variable being predicted; that is why the line of X on Y is not the inverse of the line of Y on X.`;
+}
+
+function renderVer() {
+  const list = ORDER_REAL.map(([id, i, j]) => [id, REAL[id], i, j]);
+  ['dice', 'sign'].forEach(id => list.push([id + ' (seed ' + seed() + ')', makeDataset(id), 0, 1]));
+  if (DS.id === 'custom') for (let i = 0; i < DS.names.length; i++) for (let j = i + 1; j < DS.names.length; j++) list.push(['your data', DS, i, j]);
+  $('verTable').innerHTML = `<thead><tr><th>dataset</th><th>X → Y</th><th class="m c">r</th><th class="m c">b</th><th class="m c">b′</th><th class="m c">b · b′</th><th class="m c">r²</th><th class="m c">sign · √(b · b′)</th><th class="m c">|r − geometric mean|</th></tr></thead><tbody>` +
+    list.map(([name, d, i, j]) => { const s = stats(d.cols[i], d.cols[j]), gm = Math.sign(s.sxy) * Math.sqrt(s.b * s.b2); return `<tr><td><b>${esc(name)}</b></td><td>${esc(d.names[i])} → ${esc(d.names[j])}</td><td class="m c">${s.r.toFixed(6)}</td><td class="m c">${fx(s.b, 4)}</td><td class="m c">${fx(s.b2, 4)}</td><td class="m c">${(s.b * s.b2).toFixed(6)}</td><td class="m c">${(s.r * s.r).toFixed(6)}</td><td class="m c">${gm.toFixed(6)}</td><td class="m c">${Math.abs(gm - s.r).toExponential(1)}</td></tr>`; }).join('') + '</tbody>';
+}
+
+function indepSim() {
+  const n = Number($('rnN').value), reps = 2000, r = mulberry32(seed() * 31 + n), rs = [];
+  for (let t = 0; t < reps; t++) {
+    const A = new Array(n), B = new Array(n);
+    for (let i = 0; i < n; i++) { A[i] = 1 + Math.floor(r() * 6); B[i] = 1 + Math.floor(r() * 6); }
+    const s = stats(A, B); if (Number.isFinite(s.r)) rs.push(s.r);
+  }
+  const m = sum(rs) / rs.length, sd = Math.sqrt(sum(rs.map(v => (v - m) ** 2)) / rs.length), band = 2 / Math.sqrt(n), out = rs.filter(v => Math.abs(v) > band).length / rs.length;
+  $('rnTiles').innerHTML = [['mean of r (theory 0)', m.toFixed(4)], ['sd of r', sd.toFixed(4)], ['1/√(n − 1)', (1 / Math.sqrt(n - 1)).toFixed(4)], ['share with |r| > 2/√n', pct(out)]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
+  const w = 0.025, bins = new Array(80).fill(0);
+  rs.forEach(v => { const k = Math.min(79, Math.floor((v + 1) / w)); bins[k]++; });
+  const ymax = Math.max(...bins) / (rs.length * w) * 1.1, F = frame({ x0: -1, x1: 1, y0: 0, y1: ymax, H: 250, xl: 'sample correlation r of n independent pairs', yl: 'density' });
+  let g = bins.map((c, k) => c ? `<rect x="${F.sx(-1 + k * w) + 0.5}" y="${F.sy(c / (rs.length * w))}" width="${F.sx(w) - F.sx(0) - 1}" height="${F.sy(0) - F.sy(c / (rs.length * w))}" fill="rgba(124,58,237,0.55)"/>` : '').join('');
+  g += [-band, band].map(v => `<line x1="${F.sx(v)}" x2="${F.sx(v)}" y1="${F.T}" y2="${F.H - F.B}" stroke="#e11d48" stroke-dasharray="6 4"/>`).join('');
+  $('chRn').innerHTML = F.svg(g);
+  nodeVal[4] = `independent ⇒ r ≈ 0 ± ${(1 / Math.sqrt(n - 1)).toFixed(2)}`; drawSteps();
+}
+function dieExample() {
+  const rows = [1, 2, 3, 4, 5, 6].map(x => [x, (x === 1 || x === 6) ? 1 : 0]);
+  $('dieTable').innerHTML = `<thead><tr><th class="m c">face x</th><th class="m c">P</th><th class="m c">y</th><th class="m c">x · y</th></tr></thead><tbody>` + rows.map(([x, y]) => `<tr><td class="m c">${x}</td><td class="m c">1/6</td><td class="m c">${y}</td><td class="m c">${x * y}</td></tr>`).join('') + '</tbody>';
+  $('dieText').innerHTML = `E[X] = 3.5, E[Y] = P(extreme) = 2/6 = 1/3, and E[XY] = (1 + 6)/6 = 7/6. So <b>Cov(X, Y) = 7/6 − 3.5 · 1/3 = 7/6 − 7/6 = 0</b>: X and Y are uncorrelated. But they are clearly dependent: P(Y = 1 | X = 1) = 1 while P(Y = 1) = 1/3, so P(X = 1, Y = 1) = 1/6 ≠ P(X = 1) P(Y = 1) = 1/18. ` +
+    `A non-linear function reveals the dependence: with g(x) = (x − 3.5)², the distance from the centre, E[g(X) Y] = (6.25 + 6.25)/6 = 2.083, E[g(X)] = 35/12 = 2.917, so Cov(g(X), Y) = 2.083 − 2.917/3 = <b>1.111 ≠ 0</b>. If X and Y were independent this covariance would also have to be 0.`;
+}
+function signExample() {
+  const d = makeDataset('sign'), s = stats(d.cols[0], d.cols[1]), sa = stats(d.cols[0].map(Math.abs), d.cols[1].map(Math.abs));
+  const [x0, x1] = bounds(d.cols[0]), F = frame({ x0, x1, y0: x0, y1: x1, W: 420, H: 300, xl: 'X', yl: 'Y = S·X' });
+  const g = d.cols[0].map((x, i) => `<circle cx="${F.sx(x).toFixed(1)}" cy="${F.sy(d.cols[1][i]).toFixed(1)}" r="2.8" fill="#7c3aed" fill-opacity="0.6"/>`).join('') + seg(F, x0, s.a + s.b * x0, x1, s.a + s.b * x1, '#e11d48', 2);
+  $('chSign').innerHTML = F.svg(g);
+  $('signText').innerHTML = `In ${s.n} simulated pairs: r(X, Y) = ${s.r.toFixed(3)} (the regression line, in red, is almost flat), but r(|X|, |Y|) = ${sa.r.toFixed(3)}.`;
+}
+
+const STEPS = [
+  { tag: 'Step 1', name: 'Dataset', color: '#0284c7' },
+  { tag: 'Step 2', name: 'Correlation', color: '#059669' },
+  { tag: 'Step 3', name: 'Least squares: a, b', color: '#7c3aed' },
+  { tag: 'Step 4', name: 'Two lines & r', color: '#d97706' },
+  { tag: 'Step 5', name: 'Independence ⇒ r = 0', color: '#e11d48' },
+  { tag: 'Step 6', name: 'Discussion', color: '#64748b' }
+];
+const nodeVal = ['', '', '', '', '', 'real data & sources'];
+let CUR = 0;
+function drawSteps() {
+  $('steps').innerHTML = STEPS.map((s, i) => `<button class="node ${i === CUR ? 'active' : ''}" data-i="${i}">
+    <div class="n-tag" style="color:${s.color}">${s.tag}</div><div class="n-name">${s.name}</div><div class="n-val">${esc(nodeVal[i])}</div></button>`).join('');
+  $('steps').querySelectorAll('.node').forEach(b => b.onclick = () => setStage(+b.dataset.i));
+}
+function setStage(i) {
+  CUR = i;
+  document.querySelectorAll('.detail section').forEach((s, j) => s.classList.toggle('on', j === CUR));
+  $('detail').scrollTop = 0;
+  drawSteps();
+}
+function discussion() {
+  const c = stats(SPEED, DIST), lt = stats(SPEED.map(v => v * v), DIST);
+  const E = SPEED.map((x, i) => DIST[i] - c.a - c.b * x), sdE = v => Math.sqrt(sum(v.map(e => e * e)) / v.length);
+  const lowE = sdE(E.filter((_, i) => SPEED[i] <= 12)), highE = sdE(E.filter((_, i) => SPEED[i] >= 19));
+  $('carsText').innerHTML = `Speed and stopping distance have r = ${c.r.toFixed(3)}: a strong linear association, and the line ŷ = ${c.a.toFixed(2)} + ${c.b.toFixed(2)} x explains ${pct(c.r * c.r, 0)} of the variability. But the line predicts a <i>negative</i> distance (${c.a.toFixed(1)} ft) for a car standing still, and the scatter around it is not the same everywhere: the typical residual is ${lowE.toFixed(1)} ft for speeds up to 12 mph and ${highE.toFixed(1)} ft from 19 mph up. Physics says the relationship is not a line: the braking part of the distance grows with the square of the speed, because the kinetic energy does. With x² instead of x as the explanatory variable r rises slightly, to ${lt.r.toFixed(3)}. A high r says that a line is a useful summary inside the observed range, not that the true relationship is a line.`;
+  const w = stats(W_H, W_W);
+  $('womenText').innerHTML = `Height and weight give r = ${w.r.toFixed(4)}, an almost perfect line. But each of the 15 points is the average weight of many women of the same height, and averaging removes most of the variation between individuals. For single women the correlation between height and weight is weaker, because individual weights vary a lot around these averages. A correlation computed on group averages (an "ecological" correlation, as W. S. Robinson called it in 1950) can be far larger than the one between individuals, so these r and b describe the averages, not single persons.`;
+  const tg = stats(GIRTH, VOLUME), th = stats(HEIGHT, VOLUME), tl = stats(GIRTH.map(Math.log), VOLUME.map(Math.log));
+  $('treesText').innerHTML = `Volume against diameter gives r = ${tg.r.toFixed(3)}, but volume against height only ${th.r.toFixed(3)}: the diameter is a much better linear predictor. Again the true relationship is not a line: the volume of a trunk grows roughly like height × diameter² (the R documentation suggests this formula for these data). On logarithmic scales log(Volume) against log(Girth) gives r = ${tl.r.toFixed(3)} with slope ${tl.b.toFixed(2)}, close to the 2 of that formula. Choosing the right scale can make a relationship linear, and then correlation and regression describe it better.`;
+}
+
+$('dsIn').onchange = load;
+$('xIn').onchange = $('yIn').onchange = analyse;
+$('seedIn').onchange = () => { if (['dice', 'sign'].includes($('dsIn').value)) load(); else { renderVer(); setupLs(); } indepSim(); signExample(); };
+$('seedRand').onclick = () => { $('seedIn').value = Math.floor(Math.random() * 1e6); $('seedIn').onchange(); };
+$('btnCsv').onclick = fromTextarea;
+$('bIn').oninput = $('aIn').oninput = drawLs;
+$('lockIn').onchange = drawLs;
+$('btnBest').onclick = () => { $('bIn').value = S.b; $('aIn').value = S.a; drawLs(); };
+$('rnN').onchange = indepSim;
+setStage(0);
+requestAnimationFrame(() => setTimeout(() => { load(); indepSim(); dieExample(); signExample(); discussion(); }, 30));
+</script>
+
+</body>
+</html>
