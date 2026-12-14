@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brownian Paths, Poisson Limits &amp; Bounds — HMWK 11</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #fbcfe8 0%, #e0e7ff 50%, #93c5fd 100%);
+      --glass-bg: rgba(255, 255, 255, 0.48);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --glass-shadow: 0 20px 40px rgba(147, 197, 253, 0.25);
+
+      --accent-purple: #7c3aed;
+      --accent-purple-glow: rgba(124, 58, 237, 0.25);
+      --accent-emerald: #059669;
+      --accent-emerald-glow: rgba(5, 150, 105, 0.25);
+      --accent-cyan: #0284c7;
+
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+
+      --c-ecc: #7c3aed;
+      --c-caesar: #d97706;
+      --c-cmp: #0284c7;
+      --c-bayes: #059669;
+      --c-atk: #e11d48;
+      --c-ph: #4f46e5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    body, html {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-gradient); color: var(--text-main);
+    }
+
+    #app-container { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+    header {
+      position: absolute; top: 1.5vh; left: 50%; transform: translateX(-50%); z-index: 10;
+      width: 90%; max-width: 1050px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border); border-radius: 20px; padding: 0.7rem 2rem; box-shadow: var(--glass-shadow);
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5rem;
+    }
+    .header-badge {
+      background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; font-size: 0.72rem; font-weight: 800;
+      padding: 0.3rem 0.75rem; border-radius: 9999px; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    a.header-badge { text-decoration: none; display: inline-block; transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s; }
+    a.header-badge:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35); }
+    .header-title {
+      font-size: 1rem; font-weight: 800; background: linear-gradient(to right, #4c1d95, #1e3a8a);
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; white-space: nowrap; text-align: center;
+    }
+    .header-formula {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; background: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.8); padding: 0.3rem 0.8rem; border-radius: 10px;
+      color: var(--accent-cyan); font-weight: 700; white-space: nowrap; justify-self: end;
+    }
+
+    .side-deck {
+      position: absolute; top: 6.8rem; left: 1.5rem; z-index: 10; width: 230px; height: calc(100vh - 8.2rem);
+      background: rgba(255, 255, 255, 0.42);
+      border: 1px solid var(--glass-border); border-radius: 20px; padding: 1.1rem 0.9rem; box-shadow: var(--glass-shadow);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 0.8rem; overflow-y: auto;
+    }
+    .deck-top-section { display: flex; flex-direction: column; gap: 0.85rem; }
+    .deck-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+    .back { font-size: 0.78rem; font-weight: 700; text-decoration: none; color: var(--accent-purple); }
+    .back:hover { text-decoration: underline; }
+
+    .btn-action {
+      width: 100%; height: 36px; padding: 0 0.5rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.6);
+      font-family: 'Inter', sans-serif; font-weight: 700; font-size: 0.75rem; cursor: pointer; color: var(--text-main);
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-action:hover { transform: translateY(-2px); }
+    .btn-action:active { transform: translateY(0); }
+    .btn-action:disabled { opacity: 0.5; cursor: default; transform: none; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent-purple); outline-offset: 2px; }
+    .btn-step { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; border: none; box-shadow: 0 4px 12px var(--accent-purple-glow); }
+    .btn-play { background: linear-gradient(135deg, #059669, #10b981); color: white; border: none; box-shadow: 0 4px 12px var(--accent-emerald-glow); }
+    .btn-danger { background: linear-gradient(135deg, #e11d48, #f43f5e); color: white; border: none; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.22); }
+    .btn-subtle { background: rgba(255, 255, 255, 0.6); color: var(--text-main); }
+    .btn-subtle:hover { background: rgba(255, 255, 255, 0.85); }
+    .btn-inline { width: auto; height: 32px; padding: 0 0.9rem; font-size: 0.72rem; }
+
+    .slider-container {
+      display: flex; flex-direction: column; gap: 0.4rem; background: rgba(255, 255, 255, 0.35);
+      padding: 0.7rem 0.6rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+    .field-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-align: center; letter-spacing: 0.03em; }
+    .k-input-box {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 800; color: var(--accent-purple);
+      background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(124, 58, 237, 0.3); padding: 0.2rem; border-radius: 6px;
+      width: 100%; text-align: center; outline: none;
+    }
+    textarea.k-input-box { text-align: left; font-size: 0.74rem; font-weight: 600; color: var(--text-main); min-height: 92px; resize: vertical; padding: 0.4rem; line-height: 1.4; font-family: 'Inter', sans-serif; }
+    select.k-input-box { font-size: 0.74rem; padding: 0.3rem; cursor: pointer; }
+    .idx-row { display: grid; grid-template-columns: 28px 1fr 28px 28px; gap: 0.25rem; }
+    .idx-row .btn-action { height: 28px; padding: 0; }
+    .side-note { font-size: 0.66rem; color: var(--text-dim); text-align: center; line-height: 1.35; }
+
+    .spaces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; text-align: center; }
+    .spaces div { background: rgba(255, 255, 255, 0.45); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 10px; padding: 0.35rem 0.2rem; font-size: 0.6rem; font-weight: 700; color: var(--text-muted); }
+    .spaces b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.86rem; color: var(--accent-purple); }
+
+    .btn-drawer-toggle { width: 100%; height: 40px; background: rgba(124, 58, 237, 0.12); color: var(--accent-purple); border: 1px solid rgba(124, 58, 237, 0.25); font-size: 0.78rem; }
+
+    .stage-area {
+      position: absolute; top: 6.8rem; left: calc(1.5rem + 230px + 1.5rem); right: 1.5rem; bottom: 1.4rem; z-index: 5;
+      display: flex; flex-direction: column; gap: 0.9rem;
+    }
+    .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; flex: 0 0 auto; }
+    .node {
+      background: rgba(255, 255, 255, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 14px; padding: 0.55rem 0.7rem; cursor: pointer; text-align: left;
+      font-family: inherit; color: inherit; min-width: 0;
+      box-shadow: 0 10px 24px rgba(124, 58, 237, 0.08); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    }
+    .node:hover { transform: translateY(-2px); }
+    .node .n-tag { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+    .node .n-name { font-size: 0.84rem; font-weight: 800; margin: 0.1rem 0; line-height: 1.2; }
+    .node .n-val { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .node.active { border-color: var(--accent-emerald); box-shadow: 0 0 0 4px var(--accent-emerald-glow), 0 16px 30px rgba(5, 150, 105, 0.18); }
+
+    .detail {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 18px; padding: 1.2rem 1.5rem 1.6rem; box-shadow: 0 16px 36px rgba(124, 58, 237, 0.14);
+    }
+    .detail section { display: none; }
+    .detail section.on { display: block; }
+    .d-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+    .d-tag { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-purple); }
+    .d-title { font-size: 1.15rem; font-weight: 800; margin: 0.1rem 0 0.4rem; }
+    .d-sub { font-size: 0.86rem; font-weight: 800; margin: 1.3rem 0 0.3rem; padding-top: 0.9rem; border-top: 1px solid rgba(203, 213, 225, 0.6); color: var(--text-main); }
+    .d-sub.first { border-top: none; padding-top: 0; margin-top: 0.8rem; }
+    .d-mini { font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin: 0.7rem 0 0.25rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .detail p { font-size: 0.85rem; line-height: 1.55; color: var(--text-muted); max-width: 95ch; margin: 0.35rem 0; }
+    .detail p b, .detail li b { color: var(--text-main); }
+    .detail ul, .detail ol { padding-left: 1.2rem; font-size: 0.84rem; line-height: 1.55; color: var(--text-muted); max-width: 95ch; }
+    .detail li { margin: 0.25rem 0; }
+
+    .chip { display: inline-block; font-size: 0.66rem; font-weight: 800; border-radius: 9999px; padding: 0.12rem 0.55rem; margin: 0 0.2rem 0.2rem 0; color: white; white-space: nowrap; }
+    .chip.ecc { background: var(--c-ecc); } .chip.caesar { background: var(--c-caesar); } .chip.cmp { background: var(--c-cmp); }
+    .chip.bayes { background: var(--c-bayes); } .chip.atk { background: var(--c-atk); } .chip.ph { background: var(--c-ph); } .chip.enc { background: #64748b; }
+
+    .val {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--text-main); background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(203, 213, 225, 0.6); border-radius: 8px; padding: 0.45rem 0.65rem; margin: 0.4rem 0; word-break: break-all; line-height: 1.6;
+    }
+    .val .lbl { display: block; font-family: 'Inter', sans-serif; font-size: 0.68rem; font-weight: 700; color: var(--text-dim); word-break: normal; }
+    .msg {
+      font-size: 0.86rem; line-height: 1.5; background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(203, 213, 225, 0.6);
+      border-left: 4px solid var(--accent-purple); border-radius: 8px; padding: 0.6rem 0.85rem; margin: 0.4rem 0; overflow-wrap: anywhere; white-space: pre-wrap;
+    }
+    .msg.caesar { border-left-color: var(--c-caesar); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+    .msg.bad { border-left-color: var(--c-atk); font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; }
+    .log {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; line-height: 1.6; color: var(--text-main);
+      background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(203, 213, 225, 0.7); border-radius: 10px;
+      padding: 0.8rem 1rem; margin: 0.5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto;
+    }
+    .log .h { color: var(--accent-purple); font-weight: 700; }
+    .log .ok { color: var(--accent-emerald); font-weight: 700; }
+    .log .er { color: var(--c-atk); font-weight: 700; }
+    .log .dim { color: #94a3b8; }
+    .fade { color: #a0aec0; }
+    .mark { background: rgba(5, 150, 105, 0.16); color: #065f46; border-radius: 3px; padding: 0 2px; }
+    .muted { color: var(--text-muted); font-size: 0.8rem; }
+    .good { color: var(--accent-emerald); font-weight: 700; } .bad { color: #e11d48; font-weight: 700; } .warn { color: #d97706; font-weight: 700; }
+    .note { font-size: 0.8rem; line-height: 1.5; background: rgba(124, 58, 237, 0.07); border: 1px solid rgba(124, 58, 237, 0.2); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.6rem 0; color: var(--text-muted); max-width: 95ch; }
+    .note b { color: var(--text-main); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+    .row label { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); display: inline-flex; align-items: center; gap: 0.35rem; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .found { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 0.95rem; color: white; background: linear-gradient(135deg, #059669, #10b981); border-radius: 9px; padding: 0.25rem 0.7rem; }
+
+    .report-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; background: rgba(255, 255, 255, 0.8); border-radius: 10px; overflow: hidden; margin: 0.4rem 0; }
+    .report-table th { background: rgba(124, 58, 237, 0.12); color: var(--accent-purple); padding: 0.45rem; font-weight: 700; text-align: left; border-bottom: 1px solid rgba(203, 213, 225, 0.8); }
+    .report-table td { padding: 0.4rem 0.45rem; border-bottom: 1px solid rgba(241, 245, 249, 0.9); vertical-align: top; color: var(--text-muted); }
+    .report-table td b { color: var(--text-main); }
+    .report-table td.m, .report-table th.m { font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+    .report-table td.c, .report-table th.c { text-align: center; }
+    .report-table td.txt { font-family: 'JetBrains Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 45%; }
+    .report-table tr.sel td { background: rgba(5, 150, 105, 0.1); }
+    .report-table td.hit { background: rgba(5, 150, 105, 0.16); color: #065f46; font-weight: 700; }
+    .report-table td.miss { background: rgba(225, 29, 72, 0.08); color: #9f1239; font-weight: 700; }
+    .report-table.alpha td, .report-table.alpha th { font-family: 'JetBrains Mono', monospace; text-align: center; padding: 0.3rem 0.1rem; }
+    .report-table.alpha th { text-align: left; padding-left: 0.5rem; font-family: 'Inter', sans-serif; width: 4.2rem; }
+    .scroll { overflow-x: auto; }
+    .tbl-scroll { max-height: 360px; overflow-y: auto; }
+
+    .param-input-box {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700; color: var(--text-main); background: white;
+      border: 1px solid rgba(124, 58, 237, 0.3); padding: 0.35rem 0.5rem; border-radius: 6px; width: 100%; outline: none;
+    }
+    input.param-input-box[type=number] { width: 90px; }
+    textarea.param-input-box { resize: vertical; font-weight: 500; line-height: 1.45; }
+
+    .kpi { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.4rem; margin: 0.5rem 0; }
+    .kpi div { background: rgba(124, 58, 237, 0.05); border: 1px solid rgba(124, 58, 237, 0.15); border-radius: 10px; padding: 0.35rem 0.55rem; font-size: 0.66rem; color: var(--text-muted); }
+    .kpi b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent-purple); overflow-wrap: anywhere; }
+
+    .bars { display: flex; align-items: flex-end; gap: 2px; height: 100px; border-bottom: 2px solid #cbd5e1; padding-top: 10px; }
+    .bc { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+    .bar { width: 100%; max-width: 16px; background: linear-gradient(to top, #7c3aed, #4f46e5); border-radius: 3px 3px 0 0; min-height: 1px; }
+    .bar.alt { background: linear-gradient(to top, #0284c7, #38bdf8); }
+    .bar.amber { background: linear-gradient(to top, #d97706, #fbbf24); }
+    .bar.best { background: linear-gradient(to top, #059669, #34d399); }
+    .bar.cred { background: linear-gradient(to top, #6ee7b7, #a7f3d0); }
+    .bn { font-family: 'JetBrains Mono', monospace; font-size: 0.55rem; color: var(--text-muted); }
+    .bl2 { display: flex; gap: 2px; } .bl2 .bn { flex: 1; text-align: center; min-width: 0; }
+
+    .progress { height: 8px; background: rgba(203, 213, 225, 0.6); border-radius: 9999px; overflow: hidden; margin: 0.5rem 0; }
+    .progress div { height: 100%; width: 0; background: linear-gradient(90deg, #7c3aed, #4f46e5); transition: width 0.1s linear; }
+
+    details.more { margin-top: 0.7rem; }
+    details.more summary { cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--accent-purple); }
+    details.more[open] summary { margin-bottom: 0.4rem; }
+
+    .drawer-overlay {
+      position: absolute; top: 0; right: -620px; width: 580px; max-width: 100vw; height: 100%; z-index: 30;
+      background: rgba(255, 255, 255, 0.88);
+      border-left: 1px solid var(--glass-border); box-shadow: -15px 0 40px rgba(147, 197, 253, 0.3);
+      transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1); padding: 2rem 1.75rem; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 1.5rem;
+    }
+    .drawer-overlay.open { right: 0; }
+    .drawer-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(203, 213, 225, 0.5); padding-bottom: 0.8rem; }
+    .drawer-title { font-size: 1.2rem; font-weight: 800; color: var(--text-main); }
+    .btn-close { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(203, 213, 225, 0.8); background: rgba(255, 255, 255, 0.9); font-weight: 800; cursor: pointer; flex: none; }
+    .drawer-card {
+      background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 16px; padding: 1.1rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02); display: flex; flex-direction: column; gap: 0.7rem;
+    }
+    .drawer-card-title { font-size: 0.82rem; font-weight: 800; text-transform: uppercase; color: var(--accent-purple); letter-spacing: 0.05em; }
+    .discussion-text { font-size: 0.82rem; line-height: 1.55; color: var(--text-muted); }
+    .discussion-text b, .discussion-text strong { color: var(--text-main); }
+    .discussion-text ul { padding-left: 1.1rem; } .discussion-text li { margin: 0.3rem 0; }
+    .formula { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: var(--text-main); background: rgba(124, 58, 237, 0.07); border-radius: 6px; padding: 0.1rem 0.4rem; white-space: nowrap; }
+
+    .timeline { list-style: none; margin-left: 3.6rem; border-left: 2px solid rgba(124, 58, 237, 0.4); }
+    .timeline li { position: relative; padding: 0 0 0.7rem 0.9rem; font-size: 0.78rem; line-height: 1.45; color: var(--text-muted); }
+    .timeline li::before { content: ''; position: absolute; left: -7px; top: 0.3rem; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-purple); }
+    .timeline li.ctx::before { background: white; border: 2px solid #a5b4fc; width: 8px; height: 8px; }
+    .timeline .yr { position: absolute; left: -3.7rem; top: 0.05rem; width: 3.1rem; text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 800; color: var(--text-main); }
+    .timeline li.ctx .yr { font-weight: 500; color: var(--text-dim); }
+
+    @media (max-width: 1250px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 900px) {
+      body, html { overflow: auto; height: auto; }
+      #app-container { height: auto; overflow: visible; display: flex; flex-direction: column; gap: 1rem; padding: 1rem; }
+      header { position: static; transform: none; width: 100%; grid-template-columns: 1fr; text-align: center; padding: 0.8rem 1rem; gap: 0.5rem; }
+      .header-title { white-space: normal; } .header-formula { justify-self: center; white-space: normal; }
+      .side-deck { position: static; width: 100%; height: auto; }
+      .stage-area { position: static; }
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .detail { overflow: visible; padding: 1rem; }
+      .grid2, .grid3 { grid-template-columns: 1fr; }
+      .drawer-overlay { position: fixed; padding: 1.2rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+    .steps { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .node { padding: 0.5rem 0.6rem; }
+    .node .n-name { font-size: 0.8rem; }
+    input[type=range] { width: 100%; accent-color: var(--accent-purple); cursor: pointer; }
+    .val-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.68rem; font-weight: 700; color: var(--text-muted); }
+    .val-row b { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--accent-purple); }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+    .seg button, .tab {
+      height: 30px; border-radius: 9px; border: 1px solid rgba(124, 58, 237, 0.25); background: rgba(255, 255, 255, 0.75);
+      font-family: 'Inter', sans-serif; font-weight: 700; font-size: 0.72rem; color: var(--text-main); cursor: pointer; padding: 0 0.7rem;
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s;
+    }
+    .seg button:hover, .tab:hover { transform: translateY(-1px); }
+    .seg button.on, .tab.on { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: white; border-color: transparent; box-shadow: 0 4px 12px var(--accent-purple-glow); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0; align-items: center; }
+    .tabs .lbl { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-right: 0.2rem; }
+    .presets { display: grid; gap: 0.3rem; }
+    .presets .btn-action { height: 30px; font-size: 0.68rem; justify-content: flex-start; padding: 0 0.6rem; }
+    .presets .btn-action b { font-family: 'JetBrains Mono', monospace; color: var(--accent-purple); margin-left: auto; font-size: 0.64rem; }
+    .num-row { display: grid; grid-template-columns: 1fr 28px; gap: 0.25rem; }
+    .num-row .btn-action { height: 28px; padding: 0; }
+
+    .chart { background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(203, 213, 225, 0.7); border-radius: 12px; padding: 0.35rem 0.4rem 0.2rem; margin: 0.45rem 0; }
+    .chart svg { display: block; width: 100%; height: auto; }
+    .chart-title { font-size: 0.78rem; font-weight: 800; color: var(--text-main); margin: 0.6rem 0 0.1rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.7rem; color: var(--text-muted); margin: 0.15rem 0 0.2rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+    .legend i.box { height: 10px; width: 14px; border-radius: 3px; }
+    .legend i.dash { height: 0; border-top: 2px dashed; background: none !important; }
+
+    .card2 { background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(203, 213, 225, 0.6); border-radius: 14px; padding: 0.8rem 0.95rem; }
+    .card2 h4 { font-size: 0.86rem; font-weight: 800; margin-bottom: 0.25rem; color: var(--text-main); }
+    .card2 p, .card2 li { font-size: 0.8rem !important; }
+    .card2 .big { font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 700; color: var(--accent-purple); margin: 0.2rem 0 0.35rem; }
+    .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.6rem 0; }
+    .trio div { background: rgba(124, 58, 237, 0.06); border: 1px solid rgba(124, 58, 237, 0.18); border-radius: 12px; padding: 0.55rem 0.7rem; }
+    .trio span { display: block; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+    .trio strong { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; color: var(--text-main); margin: 0.15rem 0; }
+    .trio small { font-size: 0.72rem; color: var(--text-muted); }
+    .trio .S { border-color: rgba(217, 119, 6, 0.35); background: rgba(217, 119, 6, 0.07); }
+    .trio .A { border-color: rgba(2, 132, 199, 0.35); background: rgba(2, 132, 199, 0.07); }
+    .trio .Z { border-color: rgba(124, 58, 237, 0.35); background: rgba(124, 58, 237, 0.07); }
+    .chip.s { background: #d97706; } .chip.a { background: #0284c7; } .chip.z { background: #7c3aed; } .chip.g { background: #059669; } .chip.r { background: #e11d48; }
+    .busy { font-size: 0.66rem; color: var(--text-dim); text-align: center; min-height: 0.9rem; }
+
+    @media (max-width: 1250px) { .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .trio { grid-template-columns: 1fr; } }
+    .steps { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    @media (max-width: 1250px) { .steps { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+    .range-row { display: grid; grid-template-columns: 150px 1fr 90px; gap: 0.6rem; align-items: center; margin: 0.35rem 0; font-size: 0.8rem; }
+    .range-row input[type=range] { width: 100%; accent-color: #7c3aed; }
+    .range-row output { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; text-align: right; }
+    @media (max-width: 600px) { .range-row { grid-template-columns: 1fr; } .range-row output { text-align: left; } }
+    .dice { font-size: 1.35rem; line-height: 1.5; letter-spacing: 0.05em; word-break: break-all; }
+    .dice .six { color: #e11d48; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.45rem; margin: 0.5rem 0; }
+    .tiles div { background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(203, 213, 225, 0.7); border-radius: 12px; padding: 0.45rem 0.6rem; font-size: 0.68rem; color: var(--text-muted); }
+    .tiles b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--text-main); }
+    .yes { color: #059669; font-weight: 800; } .no { color: #e11d48; font-weight: 800; }
+    @media (max-width: 900px) { .steps { grid-template-columns: 1fr !important; } }
+    .bombmap { max-width: 420px; margin: 0.4rem auto; }
+    .pair-note { font-size: 0.72rem; color: var(--text-dim); }
+  </style>
+<body>
+
+<div id="app-container">
+
+  <header>
+    <div><a class="header-badge" href="index.html" title="Back to all homeworks">◀ HMWK 11</a></div>
+    <div class="header-title">Brownian Paths, Poisson Limits &amp; Probability Bounds</div>
+    <div></div>
+  </header>
+
+  <div class="side-deck">
+    <div class="deck-top-section">
+      <a class="back" href="index.html">← All homeworks</a>
+
+      <div class="slider-container">
+        <span class="field-label">EXERCISE 1 · RANDOM STEPS ξ</span>
+        <select id="incIn" class="k-input-box">
+          <option value="rad" selected>±1 coin steps (homework 4)</option>
+          <option value="gau">Gaussian N(0, 1) steps</option>
+        </select>
+        <span class="field-label">SIMULATED PATHS</span>
+        <select id="pathIn" class="k-input-box">
+          <option value="300">300</option>
+          <option value="1000" selected>1,000</option>
+          <option value="3000">3,000</option>
+        </select>
+        <span class="field-label">SEED</span>
+        <div class="num-row">
+          <input type="number" id="seedIn" class="k-input-box" min="0" value="1946" aria-label="Seed">
+          <button class="btn-action btn-subtle" id="seedRand" title="New random seed" aria-label="New random seed">⚄</button>
+        </div>
+      </div>
+
+      <div class="spaces" aria-label="Main results">
+        <div><b id="sideSig">–</b>σ̂ S&amp;P 500 (per year)</div>
+        <div><b id="sideTh">–</b>θ̂ T-bill (per year)</div>
+        <div><b id="sideChi">–</b>p-value, London</div>
+      </div>
+      <div class="side-note">Real data: 2,783 daily returns of the S&amp;P 500 index (1980s, including the crash of October 1987), the US 3-month Treasury bill rate 1959–2009 (FRED), and R. D. Clarke's count of flying bombs on 576 squares of south London (1946).</div>
+    </div>
+  </div>
+
+  <div class="stage-area">
+    <nav class="steps" id="steps" aria-label="Sections"></nav>
+
+    <div class="detail" id="detail">
+
+      <section id="d0">
+        <div class="d-head"><div><div class="d-tag">Exercise 1 · Step 1</div><div class="d-title">From my ±1 random walk to Brownian motion</div></div></div>
+        <p>The simulation I start from is the one of homework 4: an attacker whose score moves by a random step ξ = +1 or −1 with probability ½ each (Rademacher steps), so that after k steps the position is S_k = ξ₁ + … + ξ_k. There I proved E[S_k] = 0, Var(S_k) = k and, by the central limit theorem, S_k/√k → N(0, 1).</p>
+        <p>To turn this walk into a process in continuous time, I make the steps <b>more frequent and smaller</b>: N steps per unit of time, each of size 1/√N. The rescaled walk is</p>
+        <div class="msg"><b>W_N(t) = (ξ₁ + ξ₂ + … + ξ_⌊Nt⌋) / √N</b></div>
+        <div class="grid2">
+          <div class="card2">
+            <h4>Why the size must be 1/√N</h4>
+            <p>Up to time t there are about Nt steps, so Var(W_N(t)) = Nt · (1/√N)² = <b>t</b>, whatever N is. With steps of size 1/N the variance would be t/N → 0 (the walk freezes); with steps of size 1 it would be Nt → ∞ (the walk explodes). Only √N keeps the randomness finite: the same √n of homework 8.</p>
+          </div>
+          <div class="card2">
+            <h4>What we get in the limit</h4>
+            <p>By the CLT, W_N(t) → N(0, t). Steps in disjoint time intervals are different coins, so increments over disjoint intervals are independent. These are the properties of <b>standard Brownian motion</b> W(t): W(0) = 0, independent increments, W(t) − W(s) ~ N(0, t − s). That the whole path converges (not only each W(t)) is Donsker's theorem (1951), which I use without proof.</p>
+          </div>
+        </div>
+        <p>This walk is the "previous simulation" I modify in the next steps: GBM and the Ornstein–Uhlenbeck process are built from the same increments ΔW = ξ/√N. In the side panel you can replace the coin steps with Gaussian steps; with many steps per unit of time the results are almost the same, which is the point of the CLT.</p>
+        <div class="legend"><span><i style="background:#0284c7"></i>N = 10 steps</span><span><i style="background:#d97706"></i>N = 100 steps</span><span><i style="background:#7c3aed"></i>N = 1,000 steps</span></div>
+        <div class="chart" id="chWalk"></div>
+        <div class="chart-title" id="bmTitle"></div>
+        <div class="scroll"><table class="report-table" id="bmTable"></table></div>
+        <div class="grid2">
+          <div><div class="chart-title">Distribution of W(1) over all paths</div><div class="chart" id="chW1"></div></div>
+          <div><div class="note" id="bmNote"></div></div>
+        </div>
+      </section>
+
+      <section id="d1">
+        <div class="d-head"><div><div class="d-tag">Exercise 1 · Step 2</div><div class="d-title">Modification 1: Geometric Brownian motion, fitted to the S&amp;P 500</div></div></div>
+        <p>A price does not move by a fixed number of points but by a <b>percentage</b> of its current value: a 1% day moves an index at 300 by 3 points and an index at 3,000 by 30. So I let the random walk drive the <b>logarithm</b> of the price instead of the price. Geometric Brownian motion (GBM) is</p>
+        <div class="msg"><b>S(t) = S₀ · exp( (μ − σ²/2) t + σ W(t) )</b> &nbsp; which solves the stochastic differential equation &nbsp; <b>dS = μ S dt + σ S dW</b></div>
+        <p>In the simulation the only change to the walk is one line: at every step, ln S grows by (μ − σ²/2)Δt + σ ξ/√N, with Δt = 1/N. The step that turns the equation dS = μS dt + σS dW into the exponential formula is Itô's lemma, which I quote without proving.</p>
+        <div class="grid2">
+          <div class="card2">
+            <h4>Why μ − σ²/2 and not μ</h4>
+            <p>For Z ~ N(0, 1) and any number a, completing the square gives E[e^(aZ)] = ∫ e^(az) e^(−z²/2)/√(2π) dz = e^(a²/2) ∫ e^(−(z−a)²/2)/√(2π) dz = <b>e^(a²/2)</b>. Since σW(t) = σ√t Z,</p>
+            <p><span class="formula">E[S(t)] = S₀ e^((μ − σ²/2)t) · e^(σ²t/2) = S₀ e^(μt)</span></p>
+            <p>so μ is the growth rate of the <b>mean</b>. The median is smaller, S₀e^((μ − σ²/2)t): a typical path grows more slowly than the average, which is pulled up by a few very good paths.</p>
+          </div>
+          <div class="card2">
+            <h4>Estimating μ and σ from real prices</h4>
+            <p>The daily log-returns rᵢ = ln(Sᵢ / Sᵢ₋₁) of a GBM are independent N((μ − σ²/2)h, σ²h), with h = 1/252 year (252 trading days). So</p>
+            <p><span class="formula">σ̂ = sd(r) · √252, &nbsp; μ̂ = mean(r) · 252 + σ̂²/2</span></p>
+            <p>The data are the 2,783 daily log-returns of the S&amp;P 500 index distributed with the R package Ecdat (documented as January 1981 – April 1991). I rebuilt the index from them, starting at 100.</p>
+          </div>
+        </div>
+        <div class="tiles" id="gbmTiles"></div>
+        <div class="legend"><span><i style="background:#0f172a"></i>real S&amp;P 500 (start = 100)</span><span><i style="background:rgba(217,119,6,.55)"></i>my simulated GBM paths</span><span><i class="dash" style="color:#e11d48"></i>mean S₀e^(μt)</span><span><i class="dash" style="color:#64748b"></i>5% and 95% quantiles</span></div>
+        <div class="chart" id="chGbm"></div>
+        <div class="grid2">
+          <div><div class="chart-title">ln(S(T)/S₀) at the end, over all paths: normal, so S(T) is lognormal</div><div class="chart" id="chGbmEnd"></div></div>
+          <div><div class="scroll"><table class="report-table" id="gbmTable"></table></div><div class="note" id="gbmNote"></div></div>
+        </div>
+      </section>
+
+      <section id="d2">
+        <div class="d-head"><div><div class="d-tag">Exercise 1 · Step 3</div><div class="d-title">Modification 2: Ornstein–Uhlenbeck, fitted to the US Treasury bill rate</div></div></div>
+        <p>An interest rate does not drift away for ever like a price: when it is very high, borrowing slows down and the central bank lowers it; when it is very low, the opposite. A spring pulls it back towards a normal level m. The Ornstein–Uhlenbeck (OU) process adds this spring to the random walk:</p>
+        <div class="msg"><b>dX = θ (m − X) dt + σ dW</b> &nbsp;&nbsp; θ &gt; 0 = speed of the pull, m = long-run level, σ = size of the noise</div>
+        <p>In 1977 Vasicek used exactly this model for interest rates. In the simulation the change to the walk is again one line (Euler's method):</p>
+        <div class="msg"><b>X_(k+1) = X_k + θ (m − X_k) Δt + σ ξ_(k+1) / √N</b></div>
+        <div class="grid2">
+          <div class="card2">
+            <h4>The pull, in a short proof</h4>
+            <p>Write D_k = X_k − m for the distance from the long-run level and φ = 1 − θΔt. The update becomes D_(k+1) = φ D_k + σ√Δt ξ_(k+1). Taking expectations, E[D_(k+1)] = φ E[D_k], so</p>
+            <p><span class="formula">E[X_k] − m = φᵏ (X₀ − m) → 0</span></p>
+            <p>Since ξ_(k+1) is independent of D_k, the variances add: V_(k+1) = φ² V_k + σ²Δt. The fixed point is V = σ²Δt / (1 − φ²) ≈ <b>σ² / (2θ)</b> for small Δt. So the variance <b>stops growing</b>, unlike the walk (Var = t) and GBM.</p>
+          </div>
+          <div class="card2">
+            <h4>Exact formulas and estimation</h4>
+            <p>In continuous time φᵏ becomes e^(−θt):</p>
+            <p><span class="formula">E[X(t)] = m + (X₀ − m) e^(−θt), &nbsp; Var X(t) = σ²(1 − e^(−2θt)) / (2θ)</span></p>
+            <p>Observed every h years, OU is a regression of each value on the previous one, X_(k+1) = a + b X_k + noise, with b = e^(−θh). So I estimate it with the least-squares line of homework 9:</p>
+            <p><span class="formula">θ̂ = −ln(b)/h, &nbsp; m̂ = a/(1 − b), &nbsp; σ̂ = s · √(2θ̂/(1 − b²))</span></p>
+            <p>where s is the standard deviation of the residuals. The half-life ln 2/θ is the time the pull needs to halve a deviation.</p>
+          </div>
+        </div>
+        <p>The data are the 203 quarterly values (1959 Q1 – 2009 Q3) of the 3-month US Treasury bill rate, in percent, from the Federal Reserve Bank of St. Louis (FRED), as distributed with the Python library statsmodels.</p>
+        <div class="grid2">
+          <div><div class="chart-title">Each quarter against the next one, with the least-squares line</div><div class="chart" id="chAr"></div></div>
+          <div><div class="tiles" id="ouTiles"></div></div>
+        </div>
+        <div class="legend"><span><i style="background:#0f172a"></i>real 3-month T-bill rate (%)</span><span><i style="background:rgba(15,118,110,.5)"></i>my simulated OU paths</span><span><i class="dash" style="color:#e11d48"></i>mean m + (X₀ − m)e^(−θt)</span><span><i class="dash" style="color:#64748b"></i>5% and 95% quantiles</span></div>
+        <div class="chart" id="chOu"></div>
+        <div class="scroll"><table class="report-table" id="ouTable"></table></div>
+        <div class="note" id="ouNote"></div>
+      </section>
+
+      <section id="d3">
+        <div class="d-head"><div><div class="d-tag">Exercise 1 · Step 4</div><div class="d-title">Comparing the trajectories: same shocks, different rules</div></div></div>
+        <p>To compare the two models fairly I feed them <b>exactly the same random steps</b> ξ. Both start at 100, both have mean 100 for ever (GBM with μ = 0, OU with m = 100), and at the start their noise has the same size (σ_OU = 100 σ). So every difference in the pictures comes from the rule, not from the luck. Move the sliders:</p>
+        <div class="range-row"><span>volatility σ (per year)</span><input type="range" id="sigIn" min="0.05" max="0.6" step="0.01" value="0.25"><output id="sigOut"></output></div>
+        <div class="range-row"><span>OU pull θ (per year)</span><input type="range" id="thIn" min="0.05" max="4" step="0.05" value="0.8"><output id="thOut"></output></div>
+        <div class="grid2">
+          <div><div class="chart-title">GBM: dS = σ S dW</div><div class="chart" id="chCmpG"></div></div>
+          <div><div class="chart-title">OU: dX = θ(100 − X) dt + 100σ dW</div><div class="chart" id="chCmpO"></div></div>
+        </div>
+        <p class="pair-note">The highlighted path has the same colour in both panels: same shocks, day by day. The dashed lines are the theoretical 5% and 95% quantiles.</p>
+        <div class="chart-title">Standard deviation across paths, simulated (dots) and theoretical (lines)</div>
+        <div class="legend"><span><i style="background:#d97706"></i>GBM: 100√(e^(σ²t) − 1)</span><span><i style="background:#0f766e"></i>OU: 100σ√((1 − e^(−2θt))/(2θ))</span><span><i class="dash" style="color:#64748b"></i>random walk 100σ√t</span></div>
+        <div class="chart" id="chSd"></div>
+        <div class="scroll"><table class="report-table" id="cmpTable"></table></div>
+        <div class="d-sub">What changes in the trajectories</div>
+        <div class="scroll"><table class="report-table" id="diffTable"></table></div>
+        <div class="d-sub">Which model fits which real series?</div>
+        <p>A simple test with homework 9: regress each value on the previous one. For a process without a pull, b = 1; for OU, b = e^(−θh) &lt; 1.</p>
+        <div class="scroll"><table class="report-table" id="fitTable"></table></div>
+        <div class="note" id="cmpNote"></div>
+      </section>
+
+      <section id="d4">
+        <div class="d-head"><div><div class="d-tag">Exercise 2 · Step 5</div><div class="d-title">The Poisson law as the limit of the Multinomial</div></div></div>
+        <p>Do n independent trials, each ending in one of the categories 0, 1, …, r, with probabilities p₀, p₁, …, p_r. The vector of counts (C₀, C₁, …, C_r) is Multinomial(n; p₀, …, p_r):</p>
+        <div class="msg"><b>P(C₀ = k₀, …, C_r = k_r) = n! / (k₀! k₁! ⋯ k_r!) · p₀^k₀ p₁^k₁ ⋯ p_r^k_r</b>, &nbsp; k₀ + … + k_r = n</div>
+        <p>Categories 1, …, r are <b>rare</b>: I let n → ∞ but keep the expected counts fixed, <b>n p_j = λ_j</b>, that is p_j = λ_j / n. Category 0 ("nothing happened") takes the rest, p₀ = 1 − Λ/n with Λ = λ₁ + … + λ_r.</p>
+        <div class="card2">
+          <h4>Theorem. For fixed k₁, …, k_r ≥ 0: &nbsp; P(C₁ = k₁, …, C_r = k_r) → Π_j e^(−λ_j) λ_j^k_j / k_j!</h4>
+          <p>So in the limit the rare counts are <b>independent Poisson(λ_j)</b>. With r = 1 this is the familiar Binomial(n, λ/n) → Poisson(λ).</p>
+          <p><b>Proof.</b> Let K = k₁ + … + k_r. Then C₀ = n − K, and substituting p_j = λ_j/n:</p>
+          <p><span class="formula">P = n! / ((n − K)! k₁! ⋯ k_r!) · (λ₁/n)^k₁ ⋯ (λ_r/n)^k_r · (1 − Λ/n)^(n−K)</span></p>
+          <p>I regroup it into three factors:</p>
+          <p><span class="formula">P = [ n(n − 1)⋯(n − K + 1) / nᴷ ] · [ (1 − Λ/n)^(n−K) ] · [ Π_j λ_j^k_j / k_j! ]</span></p>
+          <ol>
+            <li><b>First factor.</b> It is (1)(1 − 1/n)(1 − 2/n)⋯(1 − (K−1)/n): a product of K factors, K fixed, each tending to 1. So it tends to 1.</li>
+            <li><b>Second factor.</b> (1 − Λ/n)^(n−K) = (1 − Λ/n)ⁿ / (1 − Λ/n)ᴷ. The denominator tends to 1 (K is fixed). For the numerator I use the inequality −u − u² ≤ ln(1 − u) ≤ −u, valid for 0 ≤ u ≤ ½. With u = Λ/n:<br>
+              <span class="formula">−Λ − Λ²/n ≤ n ln(1 − Λ/n) ≤ −Λ</span><br>
+              so n ln(1 − Λ/n) → −Λ and (1 − Λ/n)ⁿ → e^(−Λ) = e^(−λ₁) ⋯ e^(−λ_r).</li>
+            <li><b>Third factor</b> does not depend on n.</li>
+          </ol>
+          <p>Multiplying the limits and splitting e^(−Λ) among the categories gives Π_j e^(−λ_j) λ_j^k_j / k_j!, a product of Poisson probabilities, that is, independent Poisson counts. &nbsp; ∎</p>
+          <p class="muted">The inequality: f(u) = ln(1 − u) + u has f(0) = 0 and f′(u) = −u/(1 − u) ≤ 0, so f ≤ 0; g(u) = ln(1 − u) + u + u² has g(0) = 0 and g′(u) = u(1 − 2u)/(1 − u) ≥ 0 for u ≤ ½, so g ≥ 0.</p>
+        </div>
+        <div class="grid2">
+          <div class="card2">
+            <h4>Independence appears only in the limit</h4>
+            <p>For finite n the counts compete for the same trials, so they are negatively correlated: from C_i + C_j ≤ n one gets Cov(C_i, C_j) = −n p_i p_j = <b>−λ_i λ_j / n</b>, which tends to 0.</p>
+          </div>
+          <div class="card2">
+            <h4>The limit needs p → 0</h4>
+            <p>If the p_j stay fixed while n grows, every count grows like n p_j and, by the CLT of homework 4, becomes approximately <b>normal</b>, not Poisson. Poisson is the law of <b>many chances, each very unlikely</b>.</p>
+          </div>
+        </div>
+        <div class="d-sub">Watching the convergence</div>
+        <p>My example is Clarke's map of step 6: n bombs fall at random on n/λ squares, so a given square is hit with probability p = λ/n, with λ = 537/576 ≈ 0.932 fixed. Two squares (categories 1 and 2) are followed; all the others form category 0.</p>
+        <div class="range-row"><span>number of bombs n</span><input type="range" id="nIn" min="0" max="11" step="1" value="3"><output id="nOut"></output></div>
+        <div class="legend"><span><i class="box" style="background:#0284c7"></i>exact Binomial(n, λ/n) for one square</span><span><i class="box" style="background:#e11d48"></i>Poisson(λ)</span><span><i class="box" style="background:rgba(124,58,237,.45)"></i>my simulation: 20,000 bombings</span></div>
+        <div class="chart" id="chMn"></div>
+        <div class="tiles" id="mnTiles"></div>
+        <div class="scroll"><table class="report-table" id="mnTable"></table></div>
+        <div class="note" id="mnNote"></div>
+      </section>
+
+      <section id="d5">
+        <div class="d-head"><div><div class="d-tag">Exercise 2 · Step 6</div><div class="d-title">A real Multinomial: the flying bombs on London (Clarke, 1946)</div></div></div>
+        <p>In the summer of 1944 London was hit by V-1 flying bombs. People had the impression that the hits came in clusters, as if some districts were aimed at. After the war the actuary R. D. Clarke divided an area of 144 km² of south London into <b>576 squares of ¼ km²</b> and counted how many of the <b>537 bombs</b> fell in each square.</p>
+        <p>If each bomb falls in a random square, independently of the others and with the same probability 1/576 for each square, then the 576 counts are exactly a <b>Multinomial(537; 1/576, …, 1/576)</b>. One square is a rare category: p = 1/576 is small and n = 537 is large, so by step 5 its count is approximately Poisson with λ = 537/576 = 0.9323.</p>
+        <div class="legend"><span><i class="box" style="background:#7c3aed"></i>Clarke's real counts</span><span><i class="box" style="background:#94a3b8"></i>my simulated bombing</span><span><i style="background:#e11d48"></i>Poisson(0.9323)</span></div>
+        <div class="chart" id="chLon"></div>
+        <div class="scroll"><table class="report-table" id="lonTable"></table></div>
+        <div class="tiles" id="lonTiles"></div>
+        <div class="grid2">
+          <div><div class="chart-title">My simulated bombing: 537 bombs on a 24 × 24 grid</div><div class="bombmap" id="chMap"></div><div class="legend" id="mapLegend"></div></div>
+          <div><div class="note" id="lonNote"></div></div>
+        </div>
+        <p class="muted">Clarke published only the table of counts, not the map, so the grid shows my simulation. The χ² test is the one of homework 7, on the classes 0, 1, 2, 3, 4, ≥ 5: 6 classes − 1 − 1 estimated parameter = 4 degrees of freedom, as in Clarke's paper. The expected count in the last class is small (about 1.6), as in the original analysis.</p>
+      </section>
+
+      <section id="d6">
+        <div class="d-head"><div><div class="d-tag">Exercise 3 · Step 7</div><div class="d-title">Proofs of Markov's and Chebyshev's inequalities</div></div></div>
+        <p>Both inequalities bound the probability of a large value using <b>only one number</b> of the distribution (the mean or the variance). I used Chebyshev in homework 4 to prove the law of large numbers; here I prove it.</p>
+        <div class="card2">
+          <h4>Theorem 1 (Markov). If X ≥ 0 and a &gt; 0, then P(X ≥ a) ≤ E[X] / a</h4>
+          <p><b>Discrete X</b> with values x and probabilities p(x). All terms are ≥ 0, so dropping the values below a can only make the sum smaller; and on the remaining ones x ≥ a:</p>
+          <p><span class="formula">E[X] = Σ_x x p(x) ≥ Σ_(x ≥ a) x p(x) ≥ Σ_(x ≥ a) a p(x) = a P(X ≥ a)</span></p>
+          <p><b>Continuous X</b> with density f (f(x) = 0 for x &lt; 0). The same two steps, with integrals:</p>
+          <p><span class="formula">E[X] = ∫₀^∞ x f(x) dx ≥ ∫_a^∞ x f(x) dx ≥ a ∫_a^∞ f(x) dx = a P(X ≥ a)</span></p>
+          <p><b>Any X ≥ 0</b>, also mixed ones. Let 1{X ≥ a} be the indicator (1 if X ≥ a, 0 otherwise). For every outcome, a · 1{X ≥ a} ≤ X: if X ≥ a the left side is a ≤ X, otherwise it is 0 ≤ X. Expectations keep inequalities, and E[1{X ≥ a}] = P(X ≥ a), so a P(X ≥ a) ≤ E[X]. &nbsp; ∎</p>
+          <p>Dividing by a gives the theorem. The hypothesis X ≥ 0 is needed in the first step: a negative value would lower the sum, and dropping it could increase it.</p>
+        </div>
+        <div class="card2">
+          <h4>Theorem 2 (Chebyshev). If E[X] = μ and Var X = σ² &lt; ∞, then for every ε &gt; 0: &nbsp; P(|X − μ| ≥ ε) ≤ σ² / ε²</h4>
+          <p><b>Proof from Markov.</b> Y = (X − μ)² is ≥ 0 and E[Y] = σ². The events {|X − μ| ≥ ε} and {Y ≥ ε²} are the same, because both sides are ≥ 0 and squaring keeps the order. Markov with a = ε² gives P(|X − μ| ≥ ε) = P(Y ≥ ε²) ≤ σ²/ε². &nbsp; ∎</p>
+          <p><b>The same proof written out for a density f</b>, with no Markov in between:</p>
+          <p><span class="formula">σ² = ∫ (x − μ)² f(x) dx ≥ ∫_(|x−μ| ≥ ε) (x − μ)² f(x) dx ≥ ε² ∫_(|x−μ| ≥ ε) f(x) dx = ε² P(|X − μ| ≥ ε)</span></p>
+          <p>(for a discrete X replace the integrals by sums over the values). With ε = kσ it reads <b>P(|X − μ| ≥ kσ) ≤ 1/k²</b>: whatever the distribution, at most 25% of the probability is 2 standard deviations or more from the mean, at most 11.1% at 3, at most 1% at 10.</p>
+        </div>
+        <div class="grid2">
+          <div class="card2">
+            <h4>The bounds cannot be improved</h4>
+            <p>For Markov, take X = a with probability q and X = 0 otherwise: E[X]/a = q = P(X ≥ a), equality. For Chebyshev, take the three values μ − kσ, μ, μ + kσ with probabilities 1/(2k²), 1 − 1/k², 1/(2k²): its variance is exactly σ² and P(|X − μ| ≥ kσ) = 1/k². Both proofs lose nothing only when X puts no probability strictly between 0 and a (or strictly between μ and μ ± kσ, other than at μ).</p>
+            <div class="range-row"><span>k</span><input type="range" id="kIn" min="1.1" max="6" step="0.1" value="2"><output id="kOut"></output></div>
+            <div class="note" id="tightNote"></div>
+          </div>
+          <div class="card2">
+            <h4>Two consequences I already used</h4>
+            <p><b>Law of large numbers (homework 4).</b> The mean X̄ of n independent values has Var X̄ = σ²/n (homework 8), so</p>
+            <p><span class="formula">P(|X̄ − μ| ≥ ε) ≤ σ² / (n ε²) → 0</span></p>
+            <p><b>Higher moments.</b> The same trick with |X − μ|ᵖ gives P(|X − μ| ≥ ε) ≤ E|X − μ|ᵖ / εᵖ; the more moments are finite, the faster the bound goes to 0. If the variance is infinite, Chebyshev says nothing.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="d7">
+        <div class="d-head"><div><div class="d-tag">Exercise 3 · Step 8</div><div class="d-title">The bounds on real data, and conclusions</div></div></div>
+        <p>The bounds are true for every distribution, so they must hold on real data too. How close to the truth are they?</p>
+        <div class="d-sub">1. Chebyshev on 2,783 daily returns of the S&amp;P 500 (data of step 2)</div>
+        <div class="legend"><span><i style="background:#0f172a"></i>real share of days with |r − r̄| ≥ k·s</span><span><i style="background:#e11d48"></i>Chebyshev 1/k²</span><span><i class="dash" style="color:#0284c7"></i>normal distribution 2(1 − Φ(k))</span></div>
+        <div class="chart" id="chTail"></div>
+        <div class="scroll"><table class="report-table" id="spTable"></table></div>
+        <div class="note" id="spNote"></div>
+        <div class="d-sub">2. Markov on Clarke's bomb counts (discrete, data of step 6)</div>
+        <div class="scroll"><table class="report-table" id="mkTable"></table></div>
+        <div class="d-sub">3. Both on a continuous variable: the waiting times of homework 10</div>
+        <p>The gap T between two α particles of Rutherford and Geiger's source is Exponential with λ = 0.516 per second, so E[T] = sd(T) = 1/λ = 1.94 s and P(T ≥ t) = e^(−λt) exactly. In units of the mean, x = λt:</p>
+        <div class="scroll"><table class="report-table" id="expTable"></table></div>
+        <div class="note" id="expNote"></div>
+
+        <div class="d-sub">Conclusions</div>
+        <ul>
+          <li>Rescaling my ±1 walk of homework 4 by 1/√N gives Brownian motion. From the same steps, one changed line gives GBM (the walk drives ln S) and another gives the OU process (the walk plus a pull θ(m − X)Δt).</li>
+          <li>GBM stays positive, its shocks are permanent and its spread grows without limit, faster and faster; with the S&amp;P 500 parameters it reproduces the size of the real fluctuations, but not the crash of 1987. OU forgets its shocks with half-life ln 2/θ and its spread stops at σ/√(2θ); with the T-bill parameters the long-run level is about 5% and the half-life about 4 years, but OU allows negative rates and does not capture the 1980s.</li>
+          <li>In a Multinomial with n trials and rare categories of fixed expected counts λ_j = n p_j, the counts converge to independent Poisson(λ_j). Clarke's real counts of flying bombs follow this limit (χ² = 1.17, p = 0.88): no sign of targeting at the scale of ¼ km².</li>
+          <li>Markov (from the mean) and Chebyshev (from the variance) hold for discrete and continuous distributions and cannot be improved in general, but on real data they are loose: they are guarantees, not estimates. Their value is that they also hold for the heavy tails of real markets, where the normal approximation fails by many orders of magnitude.</li>
+        </ul>
+        <div class="d-sub">Sources</div>
+        <ul>
+          <li>S&amp;P 500 daily returns: R package Ecdat, dataset <a href="https://search.r-project.org/CRAN/refmans/Ecdat/html/SP500.html" target="_blank" rel="noopener">SP500</a> ("daily return S&amp;P500, change in log index", 2,783 observations), from M. Verbeek (2004), <i>A Guide to Modern Econometrics</i>, Wiley. The documented period is 1981-01 to 1991-04; I checked the data against the known moves of October 1987 (−22.8% in log terms on 19 October, +9.1% on 21 October).</li>
+          <li>3-month Treasury bill rate (quarterly average of monthly values, 1959 Q1 – 2009 Q3): statsmodels dataset <a href="https://www.statsmodels.org/dev/datasets/generated/macrodata.html" target="_blank" rel="noopener">macrodata</a>, compiled from FRED, Federal Reserve Bank of St. Louis (public domain).</li>
+          <li>R. D. Clarke (1946), "An application of the Poisson distribution", <i>Journal of the Institute of Actuaries</i> 72, 481 (<a href="https://www.rpgroup.caltech.edu/marseillePBoC2024/assets/pdfs/london_bombs.pdf" target="_blank" rel="noopener">scan of the paper</a>); the same table in W. Feller's textbook (<a href="https://jhanley.biostat.mcgill.ca/bios601/Intensity-Rate/fellers.pdf" target="_blank" rel="noopener">excerpt, McGill</a>); a modern re-analysis by L. Shaw and J. Shaw, <a href="https://lukefshaw.netlify.app/the-flying-bomb-and-the-actuary-supplementary-analysis" target="_blank" rel="noopener">"The flying bomb and the actuary"</a>.</li>
+          <li>Models: G. E. Uhlenbeck and L. S. Ornstein (1930), "On the theory of the Brownian motion", <i>Physical Review</i> 36, 823–841 (<a href="https://link.aps.org/doi/10.1103/PhysRev.36.823" target="_blank" rel="noopener">doi:10.1103/PhysRev.36.823</a>); O. Vasicek (1977), "An equilibrium characterization of the term structure", <i>Journal of Financial Economics</i> 5(2), 177–188 (<a href="https://en.wikipedia.org/wiki/Old%C5%99ich_Va%C5%A1%C3%AD%C4%8Dek" target="_blank" rel="noopener">about Vasicek</a>); F. Black and M. Scholes (1973), "The pricing of options and corporate liabilities", <i>Journal of Political Economy</i> 81(3), 637–654 (<a href="https://www.cs.princeton.edu/courses/archive/fall09/cos323/papers/black_scholes73.pdf" target="_blank" rel="noopener">PDF</a>), where GBM is the model for stock prices; M. D. Donsker (1951), "An invariance principle for certain probability limit theorems", <i>Memoirs of the American Mathematical Society</i> 6 (<a href="https://encyclopediaofmath.org/wiki/Donsker_invariance_principle" target="_blank" rel="noopener">Encyclopedia of Mathematics</a>).</li>
+          <li>Rutherford and Geiger's rate: homework 10.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sum = a => a.reduce((x, y) => x + y, 0);
+const fx = (v, d = 4) => !Number.isFinite(v) ? '–' : Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(3) : v.toFixed(d);
+const pct = (v, d = 1) => Number.isFinite(v) ? (100 * v).toFixed(d).replace('-', '−') + '%' : '–';
+const big = v => v.toLocaleString('en-US');
+const pfmt = p => !Number.isFinite(p) ? '–' : p >= 0.001 ? p.toFixed(4) : p.toExponential(2);
+const tiles = (el, list) => { $(el).innerHTML = list.map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join(''); };
+
+function mulberry32(a) {
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const seed = () => Math.round(Number($('seedIn').value)) || 0;
+const gauss = r => { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+const expo = (r, lam) => -Math.log(1 - r()) / lam;
+
+const LZ = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lgamma(z) {
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgamma(1 - z);
+  z -= 1; let x = LZ[0];
+  for (let i = 1; i < 9; i++) x += LZ[i] / (z + i);
+  const t = z + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+function gammaQ(a, x) {
+  if (x <= 0) return 1;
+  const pre = Math.exp(-x + a * Math.log(x) - lgamma(a));
+  if (x < a + 1) { let s = 1 / a, d = s, ap = a; for (let n = 0; n < 1000 && Math.abs(d) > Math.abs(s) * 1e-16; n++) { ap++; d *= x / ap; s += d; } return Math.max(0, 1 - s * pre); }
+  let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+  for (let i = 1; i < 1000; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-16) break; }
+  return pre * h;
+}
+function betacf(a, b, x) {
+  const tiny = 1e-300; let c = 1, d = 1 - (a + b) * x / (a + 1);
+  if (Math.abs(d) < tiny) d = tiny; d = 1 / d; let h = d;
+  for (let m = 1; m <= 10000; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((a - 1 + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + aa / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2));
+    d = 1 + aa * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + aa / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-15) break;
+  }
+  return h;
+}
+function betaI(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const lf = a * Math.log(x) + b * Math.log(1 - x) - (lgamma(a) + lgamma(b) - lgamma(a + b));
+  return x < (a + 1) / (a + b + 2) ? Math.exp(lf) * betacf(a, b, x) / a : 1 - Math.exp(lf) * betacf(b, a, 1 - x) / b;
+}
+const phi = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+const gammaPdf = (t, k, lam) => t <= 0 ? 0 : Math.exp(k * Math.log(lam) + (k - 1) * Math.log(t) - lam * t - lgamma(k));
+function gammaCdf(t, k, lam) { if (t <= 0) return 0; let term = Math.exp(-lam * t), s = term; for (let j = 1; j < k; j++) { term *= lam * t / j; s += term; } return 1 - s; }
+function gammaQuantile(p, k, lam) { let lo = 0, hi = (k + 20 * Math.sqrt(k) + 20) / lam; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (gammaCdf(m, k, lam) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+
+let CLIP = 0;
+function niceTicks(lo, hi, k = 5) {
+  const span = hi - lo, step0 = span / k, mag = 10 ** Math.floor(Math.log10(step0)), f = step0 / mag;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * span; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : +v.toPrecision(10));
+  return out;
+}
+function frame(o) {
+  const W = o.W || 760, H = o.H || 280, L = o.L || 58, R = 16, T = 14, B = 40;
+  const sx = v => L + (v - o.x0) / (o.x1 - o.x0) * (W - L - R);
+  const sy = v => T + (1 - (v - o.y0) / (o.y1 - o.y0)) * (H - T - B);
+  let g = '';
+  for (const v of o.xt || niceTicks(o.x0, o.x1)) g += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${H - B}" stroke="#e2e8f0"/><text x="${sx(v)}" y="${H - B + 14}" text-anchor="middle">${o.xf ? o.xf(v) : v}</text>`;
+  for (const v of o.yt || niceTicks(o.y0, o.y1)) g += `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end">${o.yf ? o.yf(v) : v}</text>`;
+  const id = 'clip' + (++CLIP);
+  return { sx, sy, W, H, L, R, T, B,
+    svg: (inner, over = '') => `<svg viewBox="0 0 ${W} ${H}" font-family="Inter, sans-serif" font-size="11" fill="#475569">${g}<clipPath id="${id}"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath><g clip-path="url(#${id})">${inner}</g><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#cbd5e1"/>${over}<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" font-weight="700">${o.xl || ''}</text>${o.yl ? `<text transform="translate(13 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" font-weight="700">${o.yl}</text>` : ''}</svg>` };
+}
+const curve = (F, xs, ys, col, w = 2.2, extra = '') => `<path d="${xs.map((x, i) => `${i ? 'L' : 'M'}${F.sx(x).toFixed(1)},${F.sy(ys[i]).toFixed(1)}`).join('')}" fill="none" stroke="${col}" stroke-width="${w}" ${extra}/>`;
+function histogram(vals, lo, hi, nb) {
+  const w = (hi - lo) / nb, c = new Array(nb).fill(0);
+  for (const v of vals) { const k = Math.floor((v - lo) / w); if (k >= 0 && k < nb) c[k]++; }
+  return c.map((n, k) => [lo + k * w, n / (vals.length * w), w]);
+}
+const bars = (F, h, fill) => h.map(([x, d, w]) => d > 0 ? `<rect x="${F.sx(x) + 0.5}" y="${F.sy(d)}" width="${Math.max(0.5, F.sx(x + w) - F.sx(x) - 1)}" height="${F.sy(0) - F.sy(d)}" fill="${fill}"/>` : '').join('');
+function pearson(a, b) {
+  const n = a.length, ma = sum(a) / n, mb = sum(b) / n; let sab = 0, saa = 0, sbb = 0;
+  for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; }
+  return sab / Math.sqrt(saa * sbb);
+}
+const SPR = [-117265,24544,110516,190512,-55657,-43148,-126518,61444,59467,67873,-9554,10350,84783,166664,-36538,65981,88581,-74665,72364,-127371,-185837,-224908,154220,132232,75230,96341,183871,-55571,49496,-46443,-57399,132664,-757,126451,-111313,-53083,82536,-58234,6066,-182832,24674,-152876,13285,-10939,-127460,93002,122414,175908,-185988,20923,23196,136537,250530,140182,48239,43652,140568,-45918,95900,-92305,-57674,73477,60108,24939,-238372,-17507,-19000,-16838,-181144,-258479,-9958,-171605,-70417,145760,17009,88445,173825,8274,52494,154374,-35414,42776,50652,-113403,22193,31724,42631,118845,10866,-222557,-150670,31515,2996,-17241,13495,56035,40894,-29724,-204503,-22052,-84092,-2303,-29992,98100,-59665,-7675,-53120,-205887,121394,10115,80552,74550,-102360,-2321,-77676,-59440,-39299,65152,52285,-146618,-2370,60647,3140,88313,122189,89529,56214,-110448,22952,-71322,-6159,97330,-50463,-39169,246269,-6008,117257,-56590,22376,-56784,46348,119362,-75455,179562,-61453,-119594,-27516,127277,41824,-18322,-61072,-115806,-1493,29826,26768,-11888,-101622,-35361,111674,39424,55525,-90478,-6707,-14921,89193,25127,-85246,-95745,-18055,-6779,-155666,-26821,35236,67823,-760,-149217,77564,-13013,55762,67565,27955,-34010,-6816,-18957,-31929,109051,75036,-23950,-64652,-13585,-136108,6888,19108,95753,1513,-20438,26486,107492,-19458,8985,-109875,88146,-126813,47744,-24222,105542,-51878,11301,-18842,-50671,-51691,-110354,-87458,-99216,68073,6236,76081,5412,20849,771,44636,8443,32172,-157241,-29565,-94728,21216,82858,111474,-58678,1549,65594,69751,-33665,53505,112944,-2262,-67325,59783,98353,-33676,8242,-76692,-96319,-84951,29163,15315,-112343,-292880,-29526,-13595,-116716,46044,-104509,18714,38132,-183881,-96971,-175598,35536,145890,121615,-78425,-74034,-75428,-145753,-76261,83941,-47880,-88668,-55493,-196687,241799,35426,20679,77167,192867,12559,-10046,159538,82096,-70562,-19781,-35539,-165293,76307,-43533,-17634,108669,-14976,-38375,-87307,-37168,95179,13404,-32703,234914,187742,48193,-4809,-96666,-70672,50415,-47970,17914,21941,-124154,-118227,75397,-73734,37349,82502,-9042,155852,43626,83488,100224,-19806,-112446,34426,90700,-85107,-29599,52737,18313,-62241,-173594,17089,-46453,57017,71221,-53368,-37365,-46495,18787,-22058,-49193,51646,20421,15492,-221600,-72734,-20999,51996,-234429,-41188,-122850,57287,68142,76215,-107210,-60543,41555,-32017,2600,-19081,47634,271047,123685,-220011,19509,-130498,-5152,71893,-226841,-83221,85837,-20079,-4370,-28016,-32492,11428,-52854,-145014,-7172,174242,-22940,-8837,17666,-55755,-157427,-94204,-49266,-184609,137857,53153,-4571,-68817,77043,-15544,-18318,111224,28066,193398,68929,-51210,21222,-112815,32108,-2672,-27650,162130,116204,-33935,54761,8665,65608,-18948,-862,-13804,44793,39458,-9421,-108556,24226,126231,122971,52123,-106214,-62909,-96834,26659,31726,55492,17862,85467,66345,-91655,87469,-20956,-80037,-17779,-110771,-74823,-82348,-26146,26146,-8708,-34033,-113403,-39864,-69476,-17892,32183,-16079,-159499,2725,-44596,-58549,56725,147614,-115734,-24585,-75037,-117339,-29784,-7460,102089,168471,-28186,-63023,102098,-4536,-54590,-82448,-97986,-33498,-6527,28871,120172,67766,-10958,90046,2716,54166,-30658,72885,-10764,4487,-26949,-73128,-84627,-156570,-928,-58657,174948,-106085,-157969,-92760,-138845,-60932,-23310,-23364,-17559,138655,23084,464589,-46882,57881,347501,269732,-66537,192347,82159,-122211,46854,156009,-105990,170213,197570,-107356,68153,-18839,-82325,104437,70107,96205,-41925,-99059,-3265,191606,-71524,-14528,-39655,24297,-30787,-131500,-99980,127895,-37785,38605,321867,222170,173181,257622,-2231,167439,-157774,-74588,233825,-10977,192167,-12217,-13673,-407860,86632,59312,-125713,8979,130769,148010,383839,-71650,21830,-121728,182041,-130905,42415,-158559,-180798,-118188,183653,29681,-95875,-206467,-96576,71212,74416,-50543,318279,12984,7206,-9369,219648,66786,-63965,-128457,-30762,27189,-184616,-157726,4436,160567,-89864,170994,15859,63903,174534,-99665,33332,-64638,22066,-164890,215247,43062,230488,-6197,109605,-68362,62229,-65659,62932,4091,-21152,-77485,69969,-168199,-273430,126368,-14826,191042,16622,54519,-162357,18869,71655,129478,53912,-84066,-48160,170944,8810,87001,-41720,-58838,678,37910,-171737,89644,189621,9354,-112829,188672,93674,77180,12372,0,-158072,105877,-70240,-36959,-27146,35077,-103600,-14029,20702,85689,-35117,141697,36580,-45746,-53855,-17137,118042,-28072,3922,-74121,-56119,47556,71567,148709,43736,60783,85112,40396,62169,-64689,125229,-41152,23091,-100869,187143,-22893,93098,89807,-141490,14178,59573,59221,110177,-17475,8440,-59835,-43134,39496,-91380,18954,-26913,-78707,9256,79246,128281,40392,-44017,-61830,-126665,9848,87588,26797,24905,-125765,-87003,29085,52387,131902,41771,95597,120147,-591,-6506,88942,26938,-24593,-9972,-114503,-166401,57776,87827,47475,-137703,112213,-54756,-28688,61458,-154661,-4230,33186,-104149,-20717,53531,266986,-13595,-10061,37823,48252,-163346,-153327,-151407,-32039,-1852,87879,-129940,25382,-159545,59503,87668,619,37688,95131,-18342,114391,-105828,26257,21930,-95993,-93822,-25459,80501,6782,20318,111323,-10346,46776,173635,4169,-11319,-50793,-86643,-41177,33923,-59441,112517,82670,96774,-49754,79842,-14738,32982,-96899,-24967,-46534,-69607,-16271,28307,88022,150290,30491,107731,-134700,-41768,14727,-1177,33501,-154923,-64566,14983,-61875,2410,28876,-65693,-32705,-89577,11012,5501,73064,-84682,-61984,-32681,-9269,135697,26798,113699,17424,-73508,43447,3010,-62798,57982,47463,7190,13168,-38356,81926,-90336,5407,-63267,19927,-18114,26556,-42886,-6661,32052,-41749,-97484,-102155,44436,-4312,-19734,95836,-17746,-3063,93909,35141,-29073,4245,-54108,165653,120982,27803,-22473,-56405,-9531,-2384,-43612,9575,38805,-16697,-30485,-49813,-80948,64690,-66510,-36465,-18283,-65482,33100,-41085,38025,-151112,-177440,41664,-183736,-27629,56461,-86748,106562,-23013,-7683,-25010,-70881,-21363,-1296,206550,113003,-156906,15292,71689,66157,-85139,-104413,-108102,40031,-54274,128104,28104,-638,40741,117470,-93992,68217,-12598,-124942,10844,-12120,40131,162687,-22542,-21337,-75672,-20276,-7614,-159962,28340,-1930,26982,-55972,174596,-26663,63999,40972,-67536,7597,-77505,79403,37891,103465,-25610,10002,101328,13598,-43330,-130500,22600,65627,-25575,-6873,-94823,-62660,31696,-633,-90285,-50584,-67631,-55086,-47552,-126160,25755,-88106,3991,13293,177101,71526,-44807,88123,-5808,16124,-136913,-57003,-3943,-115035,-90843,179550,57830,145067,-21335,-3237,-31774,-82171,-70314,78823,22221,1306,32584,-61346,-34098,73299,-30694,-153570,-35264,56495,47607,51319,-64521,-68264,-54681,-40201,-76154,68094,83638,73688,-66362,31245,224463,250598,272228,15387,6763,-59175,231609,-7252,605,-61240,-99017,59406,22567,48620,173698,-45985,3591,23309,-64082,57513,-17937,-29967,4801,-108579,-35848,82440,-77571,-6694,11560,13976,196026,49893,5331,-72507,-42440,31698,-108064,-23569,20550,39771,40811,-51642,-89502,-62765,-70546,29506,-14742,-33866,-28413,27179,41245,85638,96379,-59900,-38915,238393,-8332,-35787,-16146,6581,-53372,-61520,-30903,124240,-45055,83938,-4180,69048,107969,-73032,-29007,-64232,-14330,-83401,1205,-6026,-108489,-61125,65999,20688,144825,-82414,44600,-76666,-67492,-20153,-46569,34335,-78653,40633,-30767,35067,14728,-27019,-50549,54237,56390,271330,-56671,-46771,-52427,75240,-17405,-43345,30722,58771,-112445,-49101,-53619,34155,-15233,72303,187717,-23794,153658,17579,22222,-26907,34498,225662,14257,103181,-33332,36152,2819,100396,11155,13370,-55826,95828,14406,-9971,76743,20329,-92639,2770,153338,-51400,-44504,-14879,-8276,-53127,-47834,-7251,107659,-25423,25975,112512,-64059,9333,-87082,-63305,-22866,-17324,48542,-82158,-19661,-73934,19807,149265,-25654,15066,-17300,-59942,25814,62017,0,62188,33708,-40907,-78968,-4468,-56013,10106,67668,42824,19405,21026,15464,26455,-46342,14919,-22664,65089,20871,63989,-68379,-85445,-44388,-81519,35816,59595,-4999,42689,-7748,71717,128893,17892,-40165,36373,59969,94889,121972,-4218,-57113,-51042,36713,-22863,-9586,3729,95416,-12141,37959,6312,47217,-72491,-8966,-24832,-75933,-122273,95052,-30511,43331,-37971,5357,153056,-24290,31144,16851,61371,32369,30186,-21850,-29208,55734,-30693,-45955,68854,29587,18124,-29533,103243,47647,-65123,38510,-40053,-93048,-50504,25023,17687,-146599,17390,51989,62136,-32848,-45014,-142124,-13312,67440,-33398,-36707,-17603,5871,-8007,-62139,15034,90798,57258,-95613,-10146,7477,42087,38734,5294,-15892,-38243,-28779,-5338,51663,531,-71972,-100557,-72684,-42553,-1640,-83462,19280,92030,-73337,122835,-91574,-107907,34811,43482,162880,-54723,16286,-62028,-73955,0,35676,14235,81731,112776,-15573,101589,-17038,-33093,-4278,57600,55684,-31251,-52125,12790,77987,44292,-13162,89682,-14630,58391,20253,-7266,56945,182609,39963,-49598,98951,-47839,30240,-2013,16094,120881,5460,-58228,15959,92756,-18285,-84942,19934,166387,-17152,-43749,61880,6852,93500,20337,153605,99065,-64826,-39956,10004,43710,-112990,-68798,24591,93947,50443,28913,-80310,61360,-10913,148430,-276472,-89838,-7280,36832,-3871,78092,43600,-35920,-42794,-84197,-112394,37279,106166,46397,116013,22852,-45756,116360,102411,-54833,7516,24389,50931,77995,-14809,2315,65995,107971,121663,-121663,111318,107422,-12473,-24546,11165,121117,6612,-66322,-46243,-8917,42287,19525,44676,223022,36620,27913,143060,-79793,47189,-7637,39819,-138350,87065,-25955,109318,70129,-2930,-158640,24212,-138411,-163938,-2624,211628,9844,114423,-19474,54938,18947,187108,33385,-26781,96897,-95247,-27676,11162,11150,32553,-106289,-209658,-15297,-15746,124441,-20633,-49016,44378,30317,-11358,-49368,47684,-131790,-71492,18886,124013,-27992,196402,51094,139891,76520,54589,-25438,-93829,19162,-64154,69855,814,-235169,-15849,64488,14919,173646,16672,-72582,26158,-38033,142389,-93341,71909,76619,-7636,34515,49556,47725,26152,-35679,-312620,-101310,50784,7822,-32562,-171137,-188657,57610,45003,12277,-5078,81785,20552,-30213,94946,-176810,-62054,86599,-19885,-51377,45870,43973,-8019,8441,-6752,159146,111147,94063,23581,36482,9302,-35231,131379,-4004,20806,-95583,200946,18177,-18177,3559,-175894,62575,148839,-133256,-93460,-18959,-24660,-493651,-192780,54906,-9490,-1726,27156,-3875,116024,31449,25850,-190132,17239,-100403,61141,98082,13689,-8981,45679,-15772,96373,-35130,-15700,18244,-22916,144676,30523,-28848,-120892,-3815,16097,127015,-42719,21382,20501,69971,114311,11073,74319,16260,15423,-28835,-4068,14637,38523,-17824,-147860,61125,-53309,-267938,37096,183032,155773,64869,29055,24148,18073,-6824,196806,-5907,-31564,-74571,-398,-75134,67168,-111796,-33097,34708,73457,-99679,-31557,118831,-39320,-96951,16224,6887,-91540,-53274,-49430,175192,230236,23368,100373,76082,56201,60498,-13455,102950,107929,29712,114261,-11145,-44703,224098,-140073,-18158,152388,60093,-42210,-5836,86099,-16653,131384,54208,-39915,-67360,-111709,89395,-69420,146945,204894,-2452,5254,-3152,-109183,17691,39515,-37040,44080,-42313,39498,157143,65615,4818,-81526,88404,-18927,31297,-45775,-57428,146033,10594,44304,138120,99779,15926,-41859,18293,-160791,-236801,86074,23284,42661,228277,51132,-175736,19194,-149125,-12642,-237682,-228772,187372,86462,-28621,241050,-202675,-12892,-186513,11360,23744,72653,132304,-11451,46069,204556,4401,-25755,-45572,-61545,59159,23158,8840,-234164,-27174,-248304,-50553,70203,70777,243330,-13152,70062,-22725,-9311,-47381,172190,55050,-55731,110817,18855,6389,42268,96278,50268,53298,1641,28829,41785,86926,-39477,-51359,68528,-58430,24063,-127145,-35258,88405,-23258,81004,28911,-24683,27601,-24350,98657,-8372,73180,60259,-102241,-91622,-2593,-21419,47320,44522,53934,105737,75746,19161,-34264,-41968,69327,113969,28213,153613,160294,-27340,67762,-19742,3592,-146529,17600,150754,31607,-76805,102672,-65541,-95804,-131833,84039,-195965,-53327,-45802,-110221,-99642,11474,101736,151776,34105,-166665,-91053,2223,-2223,-138154,284446,52756,-45872,13753,94505,-46830,4351,169759,22276,305,-273770,-21325,-138456,-98844,-54154,164451,-299821,-237037,-539666,-2280063,519535,870888,-399951,-1209,-864182,239564,3859,480795,282764,156050,-194649,-74433,219300,-161227,-293388,-172972,120609,270391,-116558,45084,-151902,102746,-226534,80905,40826,138954,-93377,-155234,-426718,73546,62305,-359346,-57445,213846,265290,168007,-225214,74645,287763,25155,215132,-207721,251161,15240,16417,127608,-45133,-259264,-39987,132807,-31114,351904,104554,10048,83853,-700002,165818,-83991,15879,2847,247839,-6747,-102156,-271996,20998,137246,227415,-103640,-7616,155572,148133,-79280,20759,-132343,0,-49685,-74391,104629,194349,-27701,65423,85031,-23890,-50279,142442,152872,-23367,-22287,-108364,33585,202164,-22428,28401,-3732,-21675,2992,76377,-13742,-195915,41605,53829,-9014,94245,95209,-3688,-88172,3720,2603,-208928,-185496,-17423,77587,-77200,31724,-108743,94054,266428,25205,122110,27058,44688,6631,-444267,770,-21581,-49891,-70034,11706,144032,88787,55852,-4927,-45212,-48861,8797,54903,-102424,-58947,-50749,-36574,42010,-168716,21295,114761,74881,-129160,-159454,48420,17801,-86931,106279,9857,34226,-47633,339068,171319,-51126,42123,22493,-70648,236647,-48364,38783,6265,105546,4738,-171629,33676,-64490,100998,145801,-30519,-37915,-173533,119696,-48961,92566,-63087,146830,-137636,-9194,-64969,19609,-103285,57719,34842,66014,-56768,-75699,56828,-124475,-119211,44682,19250,-101955,133204,223041,6982,-5512,33759,-38539,-28725,-43243,-130112,-173740,32403,-7615,-148111,72027,8056,9966,-30311,-126060,4280,155921,-78043,22360,101531,6859,-37784,-121955,234504,41881,10537,376,36041,-13876,35962,70053,-43912,93545,-67845,33794,15929,-36341,21524,-32675,-23085,30521,129601,-24977,-19511,-28044,45716,19476,206380,6112,-11148,-143142,45157,10169,32976,106876,-86637,211136,27536,-48769,3542,-35476,-146782,44979,15785,3226,0,5016,-104049,-86508,44438,-66365,13162,-213077,-7468,23132,-169878,29900,70046,-9762,37494,66765,-66017,52625,83776,102829,-44307,-24986,114132,96287,19434,-56247,16619,-18427,-7597,-36257,-37483,73016,94381,-51763,-3244,-18403,36053,-37498,9027,83382,-60310,-87157,148541,20735,23543,11039,-21377,57967,41049,24690,9507,-20786,104548,12905,-9415,-74589,139272,22506,87806,72757,39741,83719,-12783,-8419,4379,-31365,120538,-32761,-87102,-137398,17791,-24985,82929,19353,65927,-26318,-172779,39111,-169899,24002,36069,-60767,98431,42331,123894,-31936,7143,-5102,-35787,82965,-6097,51706,92937,-228000,-95090,48516,-28875,-52117,54870,35042,26030,5813,80015,51416,-36505,31443,-32120,63128,-1683,46340,16737,-87002,165957,11939,141510,36858,-31304,111076,-29759,-63045,5866,85968,1938,-16808,-32402,1298,-12664,-5200,-52476,-26506,19968,37536,221984,73651,-27873,69537,15422,102315,23009,-114323,25727,940,75536,-79296,45968,45137,109655,-107792,68393,83233,-6119,-1836,-13784,-71676,-2470,-116477,39599,16790,-19902,-23998,57250,174688,-42774,56180,-80398,-189939,-53320,39234,44072,28341,103952,66260,52146,31279,4547,56815,18065,-32842,131320,-66344,71406,-66610,6292,124122,115877,4677,114207,-67553,17149,11610,-23814,158369,-1717,-69224,37688,-101301,-48852,47981,27521,-35067,45765,-156112,15252,102350,195921,-28488,44691,-64109,23127,22789,64665,-33131,-94615,-25516,11763,-31590,29870,-93351,-66801,55215,48281,-5193,-2309,-22249,38975,-81588,2905,22337,100909,15765,49142,108848,62671,840,50576,28389,-18639,-59767,-44920,-631232,272005,-49415,17572,155906,864,-67342,-32824,-34975,-134329,-85292,298,156644,24649,-80038,-25440,-149504,65926,99264,-46834,74889,13262,-46049,75163,1175,30197,-66377,7070,68085,60069,47565,4628,-62956,69317,133217,22221,-52212,-29507,-27581,31597,-3729,90535,28958,-51728,-22537,-185930,-35852,11090,56427,76279,-17573,57503,53182,77549,176420,-25889,-86503,-98041,45043,-118567,-66291,35066,-249846,-86568,110661,-98799,23387,28346,-261990,37161,-40794,-127375,-8591,-18433,-68500,187105,-8816,64574,28064,-66212,123304,-23698,19803,-106676,28437,29863,86370,-65008,-143182,-9761,-60303,-47703,138478,48260,49234,25578,83798,-53789,124765,-29042,98049,-69006,21874,-79150,25859,35559,112946,47269,-57218,-53720,-121117,46666,12151,113971,14631,-35443,-24973,-36544,144798,-74482,-10560,-19095,37860,20485,-4386,70527,11610,-1741,-115554,-77489,-88235,-122193,-20865,50424,26769,-115102,51219,43737,66894,32535,83685,63042,43367,24822,27961,235129,77821,-13258,-7906,13268,4795,94298,12004,23965,-24523,-107436,169740,5821,10248,53286,116077,-20707,-45927,-49718,-123017,81073,126946,-36928,-54960,276,-167553,44454,17559,38078,-140804,-88169,-7099,87105,69869,10899,42366,17229,-125169,76740,30643,-84636,132087,115872,51041,44550,-38834,-90197,30156,-102074,-175756,13500,36472,-33100,-69642,59521,16861,-17705,-114287,-190143,-307109,11954,104579,46883,-130876,98465,16219,19722,-228131,-138138,20721,-204506,-166355,-304380,143883,313795,-3111,88300,-170482,120076,16418,40156,-121890,91325,-54881,-18361,46614,-121338,-57280,29625,26085,-62973,-163040,-5138,-219860,121083,-104351,-134979,167379,286337,8569,-121608,41340,-38129,63362,-270960,-155580,-165482,153490,106091,-143156,-5354,230945,218054,72700,-76541,7680,-78039,-177600,-93309,71955,-1973,98852,156094,87479,-94857,-181667,52150,197319,181301,-56816,85571,-106054,3154,69761,-127001,22809,-29471,44648,50110,-4717,-48237,181641,58176,69183,108798,-25797,-40194,34722,-74772,114221,-25776,-76811,-24508,122854,4544,-2423,49254,-55921,28755,-77677,13090,45528,-114823,-140048,-28309,-174726,-17134,-108879,97122,22231,-87301,39603,77473,366421,129054,-35279,-83413,57705,137448,38459,-1190,-5656,149837,88196,-25619,153028,83477,192018,-43382,79065,253609,-83915,95846,-130928,132012,8938,-115722,-4657,18614,43935,-121908,134969,-18236,92199,-30819,198117,-14610,-6914,-25571,-53215,-78871,121946,-28607,2409,-39694,-149455,36215,-36487,24521,63745,173433,-25278,-3464,-105022,218442,-14767,21879,-116802,87531,-135601,-10982,119344,73085,20746,167275,72744,-51097,-110270,-84951,21240,26160,-92125,-6066,-142427,45126,130752,6046,7356,-18925,-72881,31489,124450,-197901,27110,-137366,-82412,97738,5372,-2954,82127,22354,-32483,66981,117194,22230,108348,73894,-45508,-8250,-68579,-37985,-110084,-22691,65296,-116142,25985,122646,-56662,-40595,-92878,8794,61872,-181923,-10249,27757,75336,-86915,180493,-11914,-110283,20069,102658,-48538,-9842,32682,86633,56121,-22253,-9440,109322,-29886,-34937,-90779,-20579,61085,-788,58109,91968,28922,-17808,1550,-54905,143361,-1536,-31800,-56669,23222,41150,7184,-14630,-96786,-239103,78318,289883,18928,72311,-8122,-20079,90668,-4287,-26266];
+const TB = [2.82,3.08,3.82,4.33,3.5,2.68,2.36,2.29,2.37,2.29,2.32,2.6,2.73,2.78,2.78,2.87,2.9,3.03,3.38,3.52,3.51,3.47,3.53,3.76,3.93,3.84,3.93,4.35,4.62,4.65,5.23,5.0,4.22,3.78,4.42,4.9,5.18,5.5,5.21,5.85,6.08,6.49,7.02,7.64,6.76,6.66,6.15,4.86,3.65,4.76,4.7,3.87,3.55,3.86,4.47,5.09,5.98,7.19,8.06,7.68,7.8,7.89,8.16,6.96,5.53,5.57,6.27,5.26,4.91,5.28,5.05,4.57,4.6,5.06,5.82,6.2,6.34,6.72,7.64,9.02,9.42,9.3,10.49,11.94,13.75,7.9,10.34,14.75,13.95,15.33,14.58,11.33,12.95,11.97,8.1,7.96,8.22,8.69,8.99,8.89,9.43,9.94,10.19,8.14,8.25,7.17,7.13,7.14,6.56,6.06,5.31,5.44,5.61,5.67,6.19,5.76,5.76,6.48,7.22,8.03,8.67,8.15,7.76,7.65,7.8,7.7,7.33,6.67,5.83,5.54,5.18,4.14,3.88,3.5,2.97,3.12,2.92,3.02,3.0,3.05,3.48,4.2,4.68,5.53,5.72,5.52,5.32,5.17,4.91,5.09,5.04,4.99,5.1,5.01,5.02,5.11,5.02,4.98,4.49,4.38,4.39,4.54,4.75,5.2,5.63,5.81,6.07,5.7,4.39,3.54,2.72,1.74,1.75,1.7,1.61,1.2,1.14,0.96,0.94,0.9,0.94,1.21,1.63,2.2,2.69,3.01,3.52,4.0,4.51,4.82,4.9,4.92,4.95,4.72,4.0,3.01,1.56,1.74,1.17,0.12,0.22,0.18,0.12];
+const normTail2 = k => k <= 0 ? 1 : gammaQ(0.5, k * k / 2);
+const Phi = z => z >= 0 ? 1 - normTail2(z) / 2 : normTail2(-z) / 2;
+const stepFn = () => $('incIn').value === 'rad' ? (r => r() < 0.5 ? -1 : 1) : gauss;
+const NP = () => Number($('pathIn').value);
+const meanOf = a => sum(a) / a.length;
+const sdOf = a => { const m = meanOf(a); return Math.sqrt(sum(a.map(v => (v - m) ** 2)) / (a.length - 1)); };
+const quant = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+const sci = v => (v === 0 ? '0' : Math.abs(v) >= 0.001 ? v.toFixed(4) : v.toExponential(2)).replace(/-/g, '−');
+function lsLine(X, Y) {
+  const n = X.length, mx = sum(X) / n, my = sum(Y) / n; let sxx = 0, sxy = 0, syy = 0;
+  for (let i = 0; i < n; i++) { sxx += (X[i] - mx) ** 2; sxy += (X[i] - mx) * (Y[i] - my); syy += (Y[i] - my) ** 2; }
+  const b = sxy / sxx, a = my - b * mx, sse = syy - b * sxy, s = Math.sqrt(sse / (n - 2));
+  return { a, b, s, se: s / Math.sqrt(sxx), r2: sxy * sxy / (sxx * syy) };
+}
+
+const RET = SPR.map(v => v / 1e7), ND = RET.length;
+const RM = meanOf(RET), RS = sdOf(RET);
+const SIG = RS * Math.sqrt(252), MU = RM * 252 + SIG * SIG / 2, TG = ND / 252;
+const LEV = [100]; for (const x of RET) LEV.push(LEV[LEV.length - 1] * Math.exp(x));
+const TBF = lsLine(TB.slice(0, -1), TB.slice(1)), HQ = 0.25;
+const TH = -Math.log(TBF.b) / HQ, MLR = TBF.a / (1 - TBF.b), SOU = TBF.s * Math.sqrt(2 * TH / (1 - TBF.b * TBF.b));
+
+function renderBM() {
+  const xi = stepFn(), r = mulberry32(seed() * 7919 + 11), cols = ['#0284c7', '#d97706', '#7c3aed'];
+  const walks = [10, 100, 1000].map(N => { const p = [0]; let s = 0; for (let k = 0; k < N; k++) { s += xi(r); p.push(s / Math.sqrt(N)); } return p; });
+  const m = Math.max(1.5, ...walks.flat().map(Math.abs)) * 1.1;
+  const F = frame({ x0: 0, x1: 1, y0: -m, y1: m, H: 270, xl: 'time t', yl: 'W_N(t)', yf: v => +v.toPrecision(3) });
+  $('chWalk').innerHTML = F.svg(curve(F, [0, 1], [0, 0], '#94a3b8', 1) + walks.map((p, j) => curve(F, p.map((_, k) => k / (p.length - 1)), p, cols[j], j === 2 ? 1.4 : 2)).join(''));
+  const P = NP(), N = 252, w25 = [], w50 = [], w100 = [], r2 = mulberry32(seed() * 104729 + 3);
+  for (let i = 0; i < P; i++) { let s = 0; for (let k = 1; k <= N; k++) { s += xi(r2); if (k === 63) w25.push(s / Math.sqrt(N)); if (k === 126) w50.push(s / Math.sqrt(N)); } w100.push(s / Math.sqrt(N)); }
+  const v = a => sum(a.map(x => x * x)) / a.length, cov = (a, b) => sum(a.map((x, i) => x * b[i])) / a.length;
+  const inc1 = w50.map((x, i) => x - w25[i]), inc2 = w100.map((x, i) => x - w50[i]);
+  const tail = w100.filter(x => Math.abs(x) >= 1.96).length / P;
+  $('bmTitle').textContent = `Checks over ${big(P)} simulated walks with N = 252 steps per unit of time (one "year" of trading days)`;
+  $('bmTable').innerHTML = `<thead><tr><th>quantity</th><th class="m c">simulated</th><th class="m c">Brownian motion</th></tr></thead><tbody>` +
+    [['E[W(1)]', meanOf(w100).toFixed(4), '0'], ['Var W(¼)', v(w25).toFixed(4), '0.25'], ['Var W(½)', v(w50).toFixed(4), '0.5'], ['Var W(1)', v(w100).toFixed(4), '1'],
+     ['Cov(W(½), W(1))', cov(w50, w100).toFixed(4), 'min(½, 1) = 0.5'], ['r(W(½) − W(¼), W(1) − W(½)): disjoint increments', pearson(inc1, inc2).toFixed(4), '0 (independent)'],
+     ['P(|W(1)| ≥ 1.96)', tail.toFixed(4), '0.05']].map(q => `<tr><td>${q[0]}</td><td class="m c">${q[1]}</td><td class="m c">${q[2]}</td></tr>`).join('') + '</tbody>';
+  const w = 4 / Math.sqrt(N), nb = 32, lo = -16.25 * w, h = histogram(w100, lo, lo + nb * w, nb);
+  const xs = Array.from({ length: 200 }, (_, i) => -4 + 8 * i / 199), Fh = frame({ x0: -4, x1: 4, y0: 0, y1: 0.5, W: 420, H: 250, xl: 'W(1)', yl: 'density' });
+  $('chW1').innerHTML = Fh.svg(bars(Fh, h, 'rgba(124,58,237,0.5)') + curve(Fh, xs, xs.map(phi), '#e11d48', 2.4));
+  $('bmNote').innerHTML = `The red curve is the N(0, 1) density. ${$('incIn').value === 'rad' ? 'With coin steps, W(1) can only take the values (2j − 252)/√252, a fine grid of points, yet the histogram already follows the normal curve: the CLT of homework 4 at work.' : 'With Gaussian steps, W_N(1) is exactly N(0, 1) for every N; the coin steps of homework 4 give the same picture in the limit.'} ` +
+    `The covariance min(s, t) says that W(1) = W(½) + (an independent increment): the past is part of the present, but the new part is fresh noise.`;
+  nodeVal[0] = `Var W(1) = ${v(w100).toFixed(3)} (theory 1)`;
+}
+
+function renderGBM() {
+  const xi = stepFn(), r = mulberry32(seed() * 31337 + 7), P = NP(), h = 1 / 252, dr = (MU - SIG * SIG / 2) * h, vol = SIG * Math.sqrt(h);
+  const keep = 25, every = 4, paths = [], fin = new Float64Array(P); let worst = 0;
+  for (let i = 0; i < P; i++) {
+    let x = Math.log(100); const p = i < keep ? [x] : null;
+    for (let k = 1; k <= ND; k++) { const d = dr + vol * xi(r); if (d < worst) worst = d; x += d; if (p && (k % every === 0 || k === ND)) p.push(x); }
+    fin[i] = x - Math.log(100); if (p) paths.push(p);
+  }
+  const tk = k => Math.min(k * every, ND) / 252;
+  const top = Math.log(Math.max(...LEV, 100 * Math.exp((MU - SIG * SIG / 2) * TG + 1.645 * SIG * Math.sqrt(TG))) * 1.25), bot = Math.log(45);
+  const yt = [50, 100, 200, 400, 800, 1600].filter(v => Math.log(v) <= top).map(Math.log);
+  const F = frame({ x0: 0, x1: TG, y0: bot, y1: top, H: 320, xl: 'years from the start of the data', yl: 'index (log scale)', yt, yf: v => Math.round(Math.exp(v)) });
+  const ts = Array.from({ length: 120 }, (_, i) => TG * (i + 0.001) / 119);
+  let g = paths.map(p => curve(F, p.map((_, k) => tk(k)), p, 'rgba(217,119,6,0.35)', 1.1)).join('');
+  g += curve(F, ts, ts.map(t => Math.log(100) + MU * t), '#e11d48', 2, 'stroke-dasharray="7 4"');
+  for (const z of [-1.645, 1.645]) g += curve(F, ts, ts.map(t => Math.log(100) + (MU - SIG * SIG / 2) * t + z * SIG * Math.sqrt(t)), '#64748b', 1.5, 'stroke-dasharray="5 4"');
+  const rx = [], ry = []; for (let k = 0; k <= ND; k += 2) { rx.push(k / 252); ry.push(Math.log(LEV[k])); }
+  g += curve(F, rx, ry, '#0f172a', 1.8);
+  const crash = RET.indexOf(Math.min(...RET));
+  $('chGbm').innerHTML = F.svg(g, `<text x="${F.sx(crash / 252) - 6}" y="${F.sy(Math.log(LEV[crash + 1])) + 26}" text-anchor="end" fill="#e11d48" font-weight="700">19 Oct 1987: −22.8%</text>`);
+  const end = Array.from(fin), m = (MU - SIG * SIG / 2) * TG, s = SIG * Math.sqrt(TG), realEnd = Math.log(LEV[ND] / 100);
+  const lo = m - 4 * s, hi = m + 4 * s, hh = histogram(end, lo, hi, 36), xs = Array.from({ length: 200 }, (_, i) => lo + (hi - lo) * i / 199);
+  const ymax = Math.max(...hh.map(b => b[1]), phi(0) / s) * 1.12;
+  const Fe = frame({ x0: lo, x1: hi, y0: 0, y1: ymax, W: 420, H: 260, xl: 'ln(S(T)/S₀)', yl: 'density', xf: v => +v.toPrecision(3), yf: v => +v.toPrecision(2) });
+  $('chGbmEnd').innerHTML = Fe.svg(bars(Fe, hh, 'rgba(217,119,6,0.5)') + curve(Fe, xs, xs.map(x => phi((x - m) / s) / s), '#e11d48', 2.4) + `<line x1="${Fe.sx(realEnd)}" x2="${Fe.sx(realEnd)}" y1="${Fe.sy(0)}" y2="${Fe.sy(ymax)}" stroke="#0f172a" stroke-width="2"/>`, `<text x="${Fe.sx(realEnd) + 5}" y="30" fill="#0f172a" font-weight="700">real</text>`);
+  const ST = end.map(v => 100 * Math.exp(v)), below = end.filter(v => v < realEnd).length / P;
+  $('gbmTable').innerHTML = `<thead><tr><th>at T = ${TG.toFixed(2)} years</th><th class="m c">simulated</th><th class="m c">theory</th></tr></thead><tbody>` +
+    [['mean of S(T)', meanOf(ST).toFixed(1), (100 * Math.exp(MU * TG)).toFixed(1)], ['median of S(T)', quant(ST, 0.5).toFixed(1), (100 * Math.exp(m)).toFixed(1)],
+     ['sd of S(T)', sdOf(ST).toFixed(1), (100 * Math.exp(MU * TG) * Math.sqrt(Math.exp(SIG * SIG * TG) - 1)).toFixed(1)], ['P(S(T) &lt; 100)', pct(ST.filter(v => v < 100).length / P), pct(Phi(-m / s))],
+     ['real S&amp;P 500 at the end', (LEV[ND]).toFixed(1), `percentile ${pct(below, 0)}`]].map(q => `<tr><td>${q[0]}</td><td class="m c">${q[1]}</td><td class="m c">${q[2]}</td></tr>`).join('') + '</tbody>';
+  const zc = (Math.min(...RET) - RM) / RS;
+  $('gbmNote').innerHTML = `The mean is larger than the median: the lognormal distribution is skewed to the right. The real index ends at ${LEV[ND].toFixed(1)}, exactly the theoretical median: this is not a success of the model but a consequence of the estimate, since μ̂ − σ̂²/2 is the average daily log-return of these same data. What the model really predicts is the <b>spread</b> of the fan, and the real path stays inside the 90% band. ` +
+    `But look at single days. The worst simulated day, over ${big(P * ND)} simulated days, is ${pct(Math.exp(worst) - 1, 2)}${$('incIn').value === 'rad' ? ' (with coin steps every day moves by exactly ±σ/√252, but after many days the CLT makes ln S normal)' : ''}. ` +
+    `The real crash of 19 October 1987 is ${Math.abs(zc).toFixed(1)} standard deviations below the mean daily return: for a normal model such a day is practically impossible. Real returns have <b>heavy tails</b>, which GBM does not have (step 8 measures them with Chebyshev).`;
+  tiles('gbmTiles', [['trading days', big(ND)], ['mean daily log-return', RM.toFixed(5)], ['sd of daily log-return', RS.toFixed(5)], ['σ̂ = sd·√252', pct(SIG)], ['μ̂ = mean·252 + σ̂²/2', pct(MU)], ['r(rᵢ, rᵢ₊₁)', pearson(RET.slice(0, -1), RET.slice(1)).toFixed(3)], ['worst day', pct(Math.exp(Math.min(...RET)) - 1)], ['best day', '+' + pct(Math.exp(Math.max(...RET)) - 1)]]);
+  $('sideSig').textContent = pct(SIG);
+  nodeVal[1] = `μ̂ = ${pct(MU)}, σ̂ = ${pct(SIG)} per year`;
+}
+
+function renderOU() {
+  const X = TB.slice(0, -1), Y = TB.slice(1);
+  const lo = 0, hi = 16.5, F = frame({ x0: lo, x1: hi, y0: lo, y1: hi, W: 420, H: 320, xl: 'rate in quarter k (%)', yl: 'rate in quarter k + 1 (%)' });
+  let g = curve(F, [lo, hi], [lo, hi], '#94a3b8', 1.3, 'stroke-dasharray="5 4"') + curve(F, [lo, hi], [TBF.a + TBF.b * lo, TBF.a + TBF.b * hi], '#e11d48', 2.4);
+  g += X.map((x, i) => `<circle cx="${F.sx(x).toFixed(1)}" cy="${F.sy(Y[i]).toFixed(1)}" r="3" fill="#0f766e" fill-opacity="0.6"/>`).join('');
+  $('chAr').innerHTML = F.svg(g, `<text x="${F.sx(14.6)}" y="${F.sy(15.6)}" text-anchor="end" fill="#64748b">b = 1</text>`);
+  tiles('ouTiles', [['a', TBF.a.toFixed(4)], ['b (slope)', TBF.b.toFixed(4)], ['θ̂ = −ln(b)/h, h = ¼', TH.toFixed(4)], ['m̂ = a/(1 − b)', MLR.toFixed(2) + '%'], ['σ̂', SOU.toFixed(3)], ['half-life ln 2/θ̂', (Math.log(2) / TH).toFixed(1) + ' years'], ['long-run sd σ̂/√(2θ̂)', (SOU / Math.sqrt(2 * TH)).toFixed(2) + '%'], ['r² of the line', TBF.r2.toFixed(3)]]);
+  const xi = stepFn(), r = mulberry32(seed() * 7717 + 5), P = NP(), spy = 52, dt = 1 / spy, steps = (TB.length - 1) * 13, X0 = TB[0], sq = SOU * Math.sqrt(dt);
+  const checks = [1, 5, 10, 25, 50], idx = checks.map(t => t * spy), at = checks.map(() => []), keep = 25, paths = []; let neg = 0;
+  for (let i = 0; i < P; i++) {
+    let x = X0, wentNeg = false; const p = i < keep ? [x] : null;
+    for (let k = 1; k <= steps; k++) { x += TH * (MLR - x) * dt + sq * xi(r); if (x < 0) wentNeg = true; if (p && k % 13 === 0) p.push(x); const j = idx.indexOf(k); if (j >= 0) at[j].push(x); }
+    if (wentNeg) neg++; if (p) paths.push(p);
+  }
+  const yr = k => 1959 + k / 4, sdT = t => SOU * Math.sqrt((1 - Math.exp(-2 * TH * t)) / (2 * TH)), mT = t => MLR + (X0 - MLR) * Math.exp(-TH * t);
+  const Fo = frame({ x0: 1959, x1: 2009.75, y0: -6, y1: 17, H: 320, xl: 'year', yl: 'rate (%)' });
+  let go = curve(Fo, [1959, 2009.75], [0, 0], '#94a3b8', 1.2);
+  go += paths.map(p => curve(Fo, p.map((_, k) => yr(k)), p, 'rgba(15,118,110,0.32)', 1.1)).join('');
+  const ts = Array.from({ length: 150 }, (_, i) => 50.5 * i / 149);
+  go += curve(Fo, ts.map(t => 1959 + t), ts.map(mT), '#e11d48', 2, 'stroke-dasharray="7 4"');
+  for (const z of [-1.645, 1.645]) go += curve(Fo, ts.map(t => 1959 + t), ts.map(t => mT(t) + z * sdT(t)), '#64748b', 1.5, 'stroke-dasharray="5 4"');
+  go += curve(Fo, TB.map((_, k) => yr(k)), TB, '#0f172a', 2);
+  $('chOu').innerHTML = Fo.svg(go);
+  $('ouTable').innerHTML = `<thead><tr><th>years after 1959 Q1</th>${checks.map(t => `<th class="m c">${t}</th>`).join('')}</tr></thead><tbody>` +
+    `<tr><td>mean, simulated</td>${at.map(a => `<td class="m c">${meanOf(a).toFixed(2)}</td>`).join('')}</tr>` +
+    `<tr><td>mean, m + (X₀ − m)e^(−θt)</td>${checks.map(t => `<td class="m c">${mT(t).toFixed(2)}</td>`).join('')}</tr>` +
+    `<tr><td>sd, simulated</td>${at.map(a => `<td class="m c">${sdOf(a).toFixed(2)}</td>`).join('')}</tr>` +
+    `<tr><td>sd, σ√((1 − e^(−2θt))/(2θ))</td>${checks.map(t => `<td class="m c">${sdT(t).toFixed(2)}</td>`).join('')}</tr>` +
+    `<tr><td>real rate at that date</td>${checks.map(t => `<td class="m c">${TB[t * 4].toFixed(2)}</td>`).join('')}</tr></tbody>`;
+  const outside = TB.filter((x, k) => Math.abs(x - mT(k / 4)) > 1.645 * sdT(k / 4)).length;
+  const peak = TB.indexOf(Math.max(...TB));
+  $('ouNote').innerHTML = `The simulated mean moves from ${X0}% to the long-run level ${MLR.toFixed(2)}% and the spread stops growing after about 10 years (2–3 half-lives), as the proof predicts. ` +
+    `The real rate stays inside the 90% band for ${pct(1 - outside / TB.length, 0)} of the quarters (90% expected if the model were right), and it does keep coming back. But the real series has a clear <b>regime</b>: the high inflation of the late 1970s and the Federal Reserve's policy pushed it to ${TB[peak]}% in ${1959 + Math.floor(peak / 4)} Q${peak % 4 + 1}, far above the band, while 2008–2009 brought it close to 0 (${Math.min(...TB)}%). ` +
+    `A constant-parameter OU is a first approximation. It also allows negative values: ${pct(neg / P)} of my simulated paths go below 0 at least once in 50 years. Vasicek's model was criticised for this, until rates actually went negative in Europe and Japan in the 2010s.`;
+  $('sideTh').textContent = TH.toFixed(3);
+  nodeVal[2] = `θ̂ = ${TH.toFixed(3)}, m̂ = ${MLR.toFixed(2)}%`;
+}
+
+function renderCmp() {
+  const s = Number($('sigIn').value), th = Number($('thIn').value);
+  $('sigOut').textContent = s.toFixed(2); $('thOut').textContent = th.toFixed(2);
+  const xi = stepFn(), r = mulberry32(seed() * 2027 + 9), P = Math.min(NP(), 2000), spy = 52, dt = 1 / spy, T = 10, steps = T * spy, sq = Math.sqrt(dt);
+  const so = 100 * s, keep = 20, gp = [], op = [], marks = Array.from({ length: 20 }, (_, j) => (j + 1) * 26), gAt = marks.map(() => []), oAt = marks.map(() => []);
+  let crossG = 0, crossO = 0;
+  for (let i = 0; i < P; i++) {
+    let lg = Math.log(100), x = 100, sgG = 0, sgO = 0; const pg = i < keep ? [100] : null, po = i < keep ? [100] : null;
+    for (let k = 1; k <= steps; k++) {
+      const e = xi(r) * sq; lg += -s * s / 2 * dt + s * e; x += th * (100 - x) * dt + so * e;
+      if (i < 300) { const a = Math.sign(Math.exp(lg) - 100), b = Math.sign(x - 100); if (sgG && a && a !== sgG) crossG++; if (sgO && b && b !== sgO) crossO++; if (a) sgG = a; if (b) sgO = b; }
+      if (pg && k % 2 === 0) { pg.push(Math.exp(lg)); po.push(x); }
+      if (k % 26 === 0) { const j = k / 26 - 1; gAt[j].push(Math.exp(lg)); oAt[j].push(x); }
+    }
+    if (pg) { gp.push(pg); op.push(po); }
+  }
+  const nC = Math.min(P, 300), gq = (t, z) => 100 * Math.exp(-s * s * t / 2 + z * s * Math.sqrt(t)), osd = t => so * Math.sqrt((1 - Math.exp(-2 * th * t)) / (2 * th));
+  const top = Math.max(gq(T, 1.645), 100 + 1.645 * osd(T), ...gp.map(p => Math.max(...p)).sort((a, b) => a - b).slice(0, 18)) * 1.08;
+  const bot = Math.min(0, 100 - 1.645 * osd(T) * 1.3);
+  const ts = Array.from({ length: 120 }, (_, i) => T * (i + 0.001) / 119);
+  const panel = (el, paths, col, qf) => {
+    const F = frame({ x0: 0, x1: T, y0: bot, y1: top, W: 420, H: 280, xl: 'years', yl: 'value' });
+    let g = curve(F, [0, T], [100, 100], '#94a3b8', 1.2) + (bot < 0 ? curve(F, [0, T], [0, 0], '#e11d48', 1, 'stroke-dasharray="2 3"') : '');
+    g += paths.slice(1).map(p => curve(F, p.map((_, k) => 2 * k * dt), p, col, 1.1)).join('');
+    for (const z of [-1.645, 1.645]) g += curve(F, ts, ts.map(t => qf(t, z)), '#475569', 1.6, 'stroke-dasharray="5 4"');
+    g += curve(F, paths[0].map((_, k) => 2 * k * dt), paths[0], '#7c3aed', 2.4);
+    $(el).innerHTML = F.svg(g);
+  };
+  panel('chCmpG', gp, 'rgba(217,119,6,0.4)', gq); panel('chCmpO', op, 'rgba(15,118,110,0.4)', (t, z) => 100 + z * osd(t));
+  const tt = marks.map(k => k / spy), gsd = gAt.map(sdOf), osdS = oAt.map(sdOf), gsdT = t => 100 * Math.sqrt(Math.exp(s * s * t) - 1);
+  const ymax = Math.max(gsdT(T), ...gsd, 100 * s * Math.sqrt(T)) * 1.08;
+  const Fs = frame({ x0: 0, x1: T, y0: 0, y1: ymax, H: 260, xl: 'years', yl: 'sd across paths' });
+  let gs = curve(Fs, ts, ts.map(t => 100 * s * Math.sqrt(t)), '#64748b', 1.5, 'stroke-dasharray="6 4"') + curve(Fs, ts, ts.map(gsdT), '#d97706', 2.4) + curve(Fs, ts, ts.map(osd), '#0f766e', 2.4);
+  gs += tt.map((t, j) => `<circle cx="${Fs.sx(t)}" cy="${Fs.sy(gsd[j])}" r="3.5" fill="#d97706" stroke="white"/><circle cx="${Fs.sx(t)}" cy="${Fs.sy(osdS[j])}" r="3.5" fill="#0f766e" stroke="white"/>`).join('');
+  $('chSd').innerHTML = Fs.svg(gs, `<text x="${Fs.sx(T) - 6}" y="${Fs.sy(so / Math.sqrt(2 * th)) - 6}" text-anchor="end" fill="#0f766e" font-weight="700">limit σ_OU/√(2θ) = ${(so / Math.sqrt(2 * th)).toFixed(1)}</text>`);
+  const rows = [1, 2, 5, 10].map(t => { const j = t * 2 - 1; return [t, gAt[j], oAt[j]]; });
+  $('cmpTable').innerHTML = `<thead><tr><th>t (years)</th><th class="m c">GBM mean</th><th class="m c">GBM sd (theory)</th><th class="m c">GBM P(&lt; 50)</th><th class="m c">OU mean</th><th class="m c">OU sd (theory)</th><th class="m c">OU P(&lt; 50)</th></tr></thead><tbody>` +
+    rows.map(([t, a, b]) => `<tr><td class="m c">${t}</td><td class="m c">${meanOf(a).toFixed(1)}</td><td class="m c">${sdOf(a).toFixed(1)} (${gsdT(t).toFixed(1)})</td><td class="m c">${pct(a.filter(v => v < 50).length / a.length)}</td><td class="m c">${meanOf(b).toFixed(1)}</td><td class="m c">${sdOf(b).toFixed(1)} (${osd(t).toFixed(1)})</td><td class="m c">${pct(b.filter(v => v < 50).length / b.length)}</td></tr>`).join('') + '</tbody>';
+  const g10 = gAt[19], o10 = oAt[19];
+  $('diffTable').innerHTML = `<thead><tr><th>feature</th><th>GBM</th><th>Ornstein–Uhlenbeck</th></tr></thead><tbody>` +
+    [['values', 'always &gt; 0 (an exponential)', `any real number: here ${pct(o10.filter(v => v < 0).length / o10.length)} of the paths are below 0 at t = 10`],
+     ['effect of a shock', 'permanent, and in percent: it multiplies all later values', `fades like e^(−θt): half-life ln 2/θ = ${(Math.log(2) / th).toFixed(2)} years`],
+     ['mean', 'S₀e^(μt): here 100 for ever', 'm + (X₀ − m)e^(−θt): here 100 for ever'],
+     ['spread', 'grows without limit, faster than √t', `grows like √t at first, then stops at ${(so / Math.sqrt(2 * th)).toFixed(1)}`],
+     ['distribution at time t', `lognormal, skewed: at t = 10 the median is ${quant(g10, 0.5).toFixed(1)} and ${pct(g10.filter(v => v < 100).length / g10.length)} of the paths are below the mean 100`, `normal, symmetric: ${pct(o10.filter(v => v < 100).length / o10.length)} of the paths are below 100`],
+     ['crossings of the level 100 (weekly data, 10 years)', `${(crossG / nC).toFixed(1)} per path on average: once a path is far away it rarely comes back`, `${(crossO / nC).toFixed(1)} per path on average: the pull keeps bringing it back`],
+     ['typical uses', 'stock prices; also cryptocurrency prices, like the Ether of homework 2', 'interest rates (Vasicek); any quantity with a normal level, e.g. the hourly number of failed logins on a server, where a path far from the baseline is an anomaly']]
+      .map(q => `<tr><td><b>${q[0]}</b></td><td>${q[1]}</td><td>${q[2]}</td></tr>`).join('') + '</tbody>';
+  const sp = lsLine(LEV.slice(0, -1), LEV.slice(1)), spl = lsLine(LEV.slice(0, -1).map(Math.log), LEV.slice(1).map(Math.log));
+  const fr = [['S&amp;P 500 index level', '1 day', sp, 1 / 252], ['ln S&amp;P 500', '1 day', spl, 1 / 252], ['3-month T-bill rate', '1 quarter', TBF, 0.25]];
+  $('fitTable').innerHTML = `<thead><tr><th>series</th><th class="m c">step h</th><th class="m c">b</th><th class="m c">θ̂ = −ln(b)/h</th><th class="m c">half-life</th></tr></thead><tbody>` +
+    fr.map(([nm, st, f, hh]) => { const t = -Math.log(f.b) / hh; return `<tr><td><b>${nm}</b></td><td class="m c">${st}</td><td class="m c">${f.b.toFixed(5)}</td><td class="m c">${t > 0 ? t.toFixed(4) : '≤ 0'}</td><td class="m c">${t > 0 ? (Math.log(2) / t).toFixed(1) + ' years' : 'none'}</td></tr>`; }).join('') + '</tbody>';
+  $('cmpNote').innerHTML = `For the S&amp;P 500, b is 1 up to the fourth or fifth decimal: the "half-life" would be 10–60 years, as long as the data or longer, so there is no visible pull and GBM is the natural model. For the T-bill rate, b = ${TBF.b.toFixed(3)} gives a half-life of about ${(Math.log(2) / TH).toFixed(0)} years: deviations from the long-run level fade, as in OU. ` +
+    `Fifty years of data contain only a dozen half-lives, so this is evidence of a pull, not a proof.`;
+  nodeVal[3] = `t = 10: sd GBM ${sdOf(g10).toFixed(0)} · OU ${sdOf(o10).toFixed(0)}`;
+  drawSteps();
+}
+
+const LAM = 537 / 576, NS = [2, 5, 10, 20, 50, 100, 200, 537, 1000, 5000, 20000, 100000];
+const binPmf = (n, p, k) => k > n ? 0 : Math.exp(lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1) + k * Math.log(p) + (n - k) * Math.log1p(-p));
+const poiPmf = (l, k) => Math.exp(-l + k * Math.log(l) - lgamma(k + 1));
+function mnStats(n) {
+  const p = LAM / n; let tv = 0, sb = 0, sp = 0;
+  for (let k = 0; k <= 40; k++) { const b = binPmf(n, p, k), q = poiPmf(LAM, k); tv += Math.abs(b - q); sb += b; sp += q; }
+  tv = (tv + (1 - sb) + (1 - sp)) / 2;
+  let jt = 0, st = 0, sq = 0;
+  for (let a = 0; a <= 14; a++) for (let b = 0; a + b <= Math.min(n, 28) && b <= 14; b++) {
+    const t = Math.exp(lgamma(n + 1) - lgamma(a + 1) - lgamma(b + 1) - lgamma(n - a - b + 1) + (a + b) * Math.log(p) + (n - a - b) * Math.log1p(-2 * p));
+    const q = poiPmf(LAM, a) * poiPmf(LAM, b); jt += Math.abs(t - q); st += t; sq += q;
+  }
+  for (let a = 0; a <= 14; a++) for (let b = 0; b <= 14; b++) if (a + b > Math.min(n, 28)) sq += poiPmf(LAM, a) * poiPmf(LAM, b);
+  jt = (jt + Math.max(0, 1 - st) + Math.max(0, 1 - sq)) / 2;
+  return { p, tv, jt, cov: -LAM * LAM / n };
+}
+function binSample(r, n, p) {
+  if (n <= 0 || p <= 0) return 0;
+  const u = r(), q = p / (1 - p); let pr = Math.exp(n * Math.log1p(-p)), c = pr, k = 0;
+  while (u > c && k < n) { pr *= (n - k) / (k + 1) * q; k++; c += pr; }
+  return k;
+}
+function renderMn() {
+  const n = NS[Number($('nIn').value)], st = mnStats(n), r = mulberry32(seed() * 4441 + n), R = 20000, c1 = new Array(R), c2 = new Array(R), sim = new Array(8).fill(0);
+  $('nOut').textContent = big(n);
+  for (let i = 0; i < R; i++) { const a = binSample(r, n, st.p), b = binSample(r, n - a, st.p / (1 - st.p)); c1[i] = a; c2[i] = b; sim[Math.min(7, a)]++; }
+  const K = 7, F = frame({ x0: -0.6, x1: K - 0.4, y0: 0, y1: 0.6, H: 260, xt: [0, 1, 2, 3, 4, 5, 6], xl: 'bombs in one given square', yl: 'probability' });
+  let g = '';
+  for (let k = 0; k < K; k++) {
+    const v = [binPmf(n, st.p, k), poiPmf(LAM, k), sim[k] / R], cols = ['#0284c7', '#e11d48', 'rgba(124,58,237,0.45)'];
+    v.forEach((y, j) => { g += `<rect x="${F.sx(k - 0.36 + j * 0.25)}" y="${F.sy(Math.min(y, 0.6))}" width="${F.sx(0.22) - F.sx(0)}" height="${F.sy(0) - F.sy(Math.min(y, 0.6))}" fill="${cols[j]}"/>`; });
+  }
+  $('chMn').innerHTML = F.svg(g);
+  const m1 = meanOf(c1), m2 = meanOf(c2), cs = sum(c1.map((a, i) => (a - m1) * (c2[i] - m2))) / (R - 1);
+  tiles('mnTiles', [['bombs n', big(n)], ['squares n/λ', big(Math.round(n / LAM))], ['p = λ/n', st.p.toPrecision(3)], ['TV(Binomial, Poisson)', sci(st.tv)], ['joint TV of (C₁, C₂) vs two independent Poisson', sci(st.jt)], ['Cov(C₁, C₂) = −λ²/n', sci(st.cov)], ['Cov(C₁, C₂) simulated', cs.toFixed(4)], ['r(C₁, C₂) simulated', pearson(c1, c2).toFixed(4)]]);
+  $('mnTable').innerHTML = `<thead><tr><th class="m c">n</th><th class="m c">p = λ/n</th><th class="m c">TV marginal</th><th class="m c">n · TV</th><th class="m c">TV joint (C₁, C₂)</th><th class="m c">Cov = −λ²/n</th></tr></thead><tbody>` +
+    NS.map(m => { const s = mnStats(m); return `<tr${m === n ? ' style="background:rgba(124,58,237,.1)"' : ''}><td class="m c">${big(m)}</td><td class="m c">${s.p.toPrecision(3)}</td><td class="m c">${sci(s.tv)}</td><td class="m c">${(m * s.tv).toFixed(4)}</td><td class="m c">${sci(s.jt)}</td><td class="m c">${sci(s.cov)}</td></tr>`; }).join('') + '</tbody>';
+  $('mnNote').innerHTML = `TV is the total variation distance, ½ Σ |P(k) − Q(k)|: the largest difference between the probabilities that the two laws give to the same event. It goes to 0, and the column n · TV settles to a constant, so the error shrinks like <b>1/n</b>. The joint distance also goes to 0: the two squares become independent Poisson counts, the theorem with r = 2. ` +
+    `Each of the 20,000 simulated bombings is drawn exactly from the Multinomial: first C₁ ~ Binomial(n, p), then, given C₁, C₂ ~ Binomial(n − C₁, p/(1 − p)), because each of the n − C₁ bombs that missed square 1 hits square 2 with probability p/(1 − p).`;
+  nodeVal[4] = `n = ${big(n)}: TV = ${sci(st.tv)}`;
+  drawSteps();
+}
+
+const LON = [229, 211, 93, 35, 7, 1];
+function renderLondon() {
+  const po = [0, 1, 2, 3, 4].map(k => poiPmf(LAM, k)); po.push(1 - sum(po));
+  const bi = [0, 1, 2, 3, 4].map(k => binPmf(537, 1 / 576, k)); bi.push(1 - sum(bi));
+  const r = mulberry32(seed() * 576 + 537), cnt = new Array(576).fill(0);
+  for (let i = 0; i < 537; i++) cnt[Math.floor(r() * 576)]++;
+  const sim = new Array(6).fill(0); cnt.forEach(c => sim[Math.min(5, c)]++);
+  const E = po.map(q => 576 * q), Eb = bi.map(q => 576 * q), chi = o => sum(o.map((v, k) => (v - E[k]) ** 2 / E[k]));
+  const chiR = chi(LON), chiB = sum(LON.map((v, k) => (v - Eb[k]) ** 2 / Eb[k])), chiS = chi(sim), pR = gammaQ(2, chiR / 2), pS = gammaQ(2, chiS / 2);
+  const lab = k => k === 5 ? '≥ 5' : k;
+  const F = frame({ x0: -0.6, x1: 5.6, y0: 0, y1: 260, H: 270, xt: [0, 1, 2, 3, 4, 5], xf: v => lab(v), xl: 'bombs in a square of ¼ km²', yl: 'number of squares' });
+  let g = '';
+  LON.forEach((o, k) => { g += `<rect x="${F.sx(k - 0.38)}" y="${F.sy(o)}" width="${F.sx(0) - F.sx(-0.36)}" height="${F.sy(0) - F.sy(o)}" fill="#7c3aed"/><rect x="${F.sx(k + 0.02)}" y="${F.sy(sim[k])}" width="${F.sx(0) - F.sx(-0.36)}" height="${F.sy(0) - F.sy(sim[k])}" fill="#94a3b8"/>`; });
+  g += E.map((e, k) => `<circle cx="${F.sx(k)}" cy="${F.sy(e)}" r="5" fill="#e11d48" stroke="white" stroke-width="1.5"/>`).join('');
+  $('chLon').innerHTML = F.svg(g);
+  $('lonTable').innerHTML = `<thead><tr><th>bombs per square</th>${LON.map((_, k) => `<th class="m c">${lab(k)}</th>`).join('')}<th class="m c">total</th></tr></thead><tbody>` +
+    `<tr><td><b>Clarke (real)</b></td>${LON.map(o => `<td class="m c">${o}</td>`).join('')}<td class="m c"><b>576</b></td></tr>` +
+    `<tr><td>Binomial(537, 1/576): the exact Multinomial marginal</td>${Eb.map(e => `<td class="m c">${e.toFixed(2)}</td>`).join('')}<td class="m c">576</td></tr>` +
+    `<tr><td>Poisson(0.9323): the limit</td>${E.map(e => `<td class="m c">${e.toFixed(2)}</td>`).join('')}<td class="m c">576</td></tr>` +
+    `<tr><td>my simulated bombing</td>${sim.map(o => `<td class="m c">${o}</td>`).join('')}<td class="m c">576</td></tr></tbody>`;
+  const vals = []; LON.forEach((f, k) => { for (let i = 0; i < f; i++) vals.push(k === 5 ? 7 : k); });
+  const vr = sdOf(vals) ** 2, vs = sdOf(cnt) ** 2;
+  tiles('lonTiles', [['real: mean λ̂', meanOf(vals).toFixed(4)], ['real: variance', vr.toFixed(4)], ['real: variance / mean', (vr / LAM).toFixed(3)], ['real: χ² (df 4)', chiR.toFixed(2)], ['real: p-value', pR.toFixed(2)], ['real vs exact binomial: χ²', chiB.toFixed(2)], ['simulated: χ²', chiS.toFixed(2)], ['simulated: variance / mean', (vs / LAM).toFixed(3)]]);
+  const cs = 17, pal = ['#f8fafc', '#ddd6fe', '#a78bfa', '#7c3aed', '#4c1d95'];
+  let mp = `<svg viewBox="0 0 ${24 * cs + 2} ${24 * cs + 2}" font-family="Inter, sans-serif" font-size="9">`;
+  cnt.forEach((c, i) => { const x = 1 + (i % 24) * cs, y = 1 + Math.floor(i / 24) * cs; mp += `<rect x="${x}" y="${y}" width="${cs}" height="${cs}" fill="${pal[Math.min(4, c)]}" stroke="#cbd5e1" stroke-width="0.6"/>${c >= 2 ? `<text x="${x + cs / 2}" y="${y + cs / 2 + 3}" text-anchor="middle" fill="${c >= 3 ? 'white' : '#1e1b4b'}" font-weight="700">${c}</text>` : ''}`; });
+  $('chMap').innerHTML = mp + '</svg>';
+  $('mapLegend').innerHTML = pal.map((c, k) => `<span><i class="box" style="background:${c};border:1px solid #cbd5e1"></i>${k === 4 ? '4 or more' : k} ${k === 1 ? 'bomb' : 'bombs'}</span>`).join('');
+  const many = cnt.filter(c => c >= 3).length;
+  $('lonNote').innerHTML = `The real counts agree with the Poisson law: χ² = ${chiR.toFixed(2)} with 4 degrees of freedom, p = ${pR.toFixed(2)}, exactly Clarke's values (1.17 and 0.88). The exact Multinomial marginal, Binomial(537, 1/576), gives almost the same expected counts: with p = 1/576 we are already very close to the limit of step 5. For a Poisson law the variance equals the mean; Clarke's variance/mean ratio is ${(vr / LAM).toFixed(2)}. Clustering (targeting) would make it clearly larger than 1. ` +
+    `<br><br>My bombing is completely random by construction, yet the map shows "clusters": ${many} squares with 3 or more bombs next to many empty ones (the Poisson law expects ${(576 * (1 - po[0] - po[1] - po[2])).toFixed(0)}). Pure chance produces clumps, and the eye reads them as a pattern. The same test separates <b>targeted</b> from <b>random</b> hits in security data: for example, attack attempts spread over a pool of servers by random scanning should give Poisson counts per server, while a variance much larger than the mean points to targets.`;
+  $('sideChi').textContent = pR.toFixed(2);
+  nodeVal[5] = `χ² = ${chiR.toFixed(2)}, p = ${pR.toFixed(2)}`;
+}
+
+function renderTight() {
+  const k = Number($('kIn').value), q = 1 / (2 * k * k);
+  $('kOut').textContent = k.toFixed(1);
+  const vals = [-k, 0, k], pr = [q, 1 - 2 * q, q], m = sum(vals.map((v, i) => v * pr[i])), v = sum(vals.map((x, i) => (x - m) ** 2 * pr[i]));
+  $('tightNote').innerHTML = `With μ = 0, σ = 1 and k = ${k.toFixed(1)}: X = −${k.toFixed(1)}, 0, +${k.toFixed(1)} with probabilities ${q.toFixed(4)}, ${(1 - 2 * q).toFixed(4)}, ${q.toFixed(4)}. Then E[X] = ${Math.abs(m).toFixed(4)}, Var X = ${v.toFixed(4)} and P(|X| ≥ ${k.toFixed(1)}) = ${(2 * q).toFixed(4)} = 1/k²: Chebyshev's bound is reached exactly.`;
+}
+
+function renderBounds() {
+  const ks = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 15, 20], dev = RET.map(x => Math.abs(x - RM) / RS);
+  const share = k => dev.filter(d => d >= k).length / ND;
+  const F = frame({ x0: 0.5, x1: 12, y0: -10, y1: 0, H: 290, xl: 'k (standard deviations)', yl: 'probability (log scale)', yt: [-10, -8, -6, -4, -2, 0], yf: v => v === 0 ? '1' : `10^${v}`.replace('-', '−') });
+  const xs = Array.from({ length: 230 }, (_, i) => 0.5 + 11.5 * i / 229);
+  let g = curve(F, xs, xs.map(k => Math.log10(Math.min(1, 1 / (k * k)))), '#e11d48', 2.4) + curve(F, xs, xs.map(k => Math.max(-12, Math.log10(normTail2(k)))), '#0284c7', 2, 'stroke-dasharray="6 4"');
+  const ex = xs.filter(k => share(k) > 0);
+  g += curve(F, ex, ex.map(k => Math.log10(share(k))), '#0f172a', 2.2);
+  const dmax = Math.max(...dev);
+  $('chTail').innerHTML = F.svg(g, `<text x="${F.sx(11.8)}" y="${F.sy(Math.log10(1 / ND)) - 6}" text-anchor="end" fill="#0f172a">from ${xs.find(k => share(k) * ND <= 1).toFixed(1)} sd on: only the crash of 1987 (${dmax.toFixed(1)} sd)</text>`);
+  $('spTable').innerHTML = `<thead><tr><th class="m c">k</th><th class="m c">days with |r − r̄| ≥ k·s</th><th class="m c">real share</th><th class="m c">Chebyshev 1/k²</th><th class="m c">normal 2(1 − Φ(k))</th><th class="m c">real / normal</th></tr></thead><tbody>` +
+    ks.map(k => { const c = dev.filter(d => d >= k).length, sh = c / ND, nt = normTail2(k); return `<tr><td class="m c">${k}</td><td class="m c">${c}</td><td class="m c">${sci(sh)}</td><td class="m c">${sci(Math.min(1, 1 / (k * k)))}</td><td class="m c">${sci(nt)}</td><td class="m c">${sh > 0 ? (sh / nt < 1e4 ? (sh / nt).toFixed(1) : (sh / nt).toExponential(1)) : '–'}</td></tr>`; }).join('') + '</tbody>';
+  const zc = (RM - Math.min(...RET)) / RS;
+  $('spNote').innerHTML = `Chebyshev is never violated, as the proof guarantees, but up to about 3 standard deviations it is far too pessimistic: at k = 2 it allows 25%, the real share is ${pct(share(2))}. In the far tail the picture reverses with respect to the normal law: at k = 5 there are ${dev.filter(d => d >= 5).length} real days, about ${big(Math.round(share(5) / normTail2(5)))} times more than the normal law predicts. ` +
+    `The crash of 19 October 1987 is ${zc.toFixed(1)} standard deviations from the mean. Chebyshev allows at most 1/${zc.toFixed(1)}² = ${pct(1 / (zc * zc), 2)} of days that far, and indeed we see 1 in ${big(ND)} (${pct(1 / ND, 3)}). The normal law gives ${normTail2(zc).toExponential(1)}: one such day in about 10^${Math.floor(-Math.log10(normTail2(zc) * 252))} years. A bound that uses only the variance is crude, but it does not break when the model is wrong.`;
+  $('mkTable').innerHTML = `<thead><tr><th class="m c">a (bombs)</th><th class="m c">real share of squares with ≥ a</th><th class="m c">Poisson(0.9323)</th><th class="m c">Markov λ/a</th><th class="m c">Markov / real</th></tr></thead><tbody>` +
+    [1, 2, 3, 4, 5, 7].map(a => { const real = LON.reduce((s, f, k) => s + ((k === 5 ? 7 : k) >= a ? f : 0), 0) / 576, pq = 1 - Array.from({ length: a }, (_, k) => poiPmf(LAM, k)).reduce((x, y) => x + y, 0); return `<tr><td class="m c">${a}</td><td class="m c">${sci(real)}</td><td class="m c">${sci(pq)}</td><td class="m c">${(LAM / a).toFixed(4)}</td><td class="m c">${(LAM / a / real).toFixed(1)}</td></tr>`; }).join('') + '</tbody>';
+  const xr = [1, 2, 3, 5, 10];
+  $('expTable').innerHTML = `<thead><tr><th class="m c">x</th><th class="m c">P(T ≥ x · mean) = e^(−x)</th><th class="m c">Markov 1/x</th><th class="m c">P(|T − mean| ≥ x · sd) = e^(−(1+x))</th><th class="m c">Chebyshev 1/x²</th></tr></thead><tbody>` +
+    xr.map(x => `<tr><td class="m c">${x}</td><td class="m c">${sci(Math.exp(-x))}</td><td class="m c">${(1 / x).toFixed(4)}</td><td class="m c">${sci(Math.exp(-(1 + x)))}</td><td class="m c">${(1 / (x * x)).toFixed(4)}</td></tr>`).join('') + '</tbody>';
+  $('expNote').innerHTML = `Here everything is exact, so the bounds are checked without sampling error. Since the mean and the sd of T are both 1/λ, a gap can be far from the mean only on the long side (T ≥ 0), so P(|T − 1/λ| ≥ x/λ) = P(T ≥ (1 + x)/λ) = e^(−(1+x)) for x ≥ 1. The bounds decrease like powers of x, the true tail like e^(−x): already at 10 times the mean the Markov bound (0.1) is about 2,000 times too large. This is the gap that the proof leaves open by replacing every value x ≥ a with a.`;
+  nodeVal[7] = `1987 crash: ${zc.toFixed(1)} sd · bound ${pct(1 / (zc * zc), 2)}`;
+}
+
+const STEPS = [
+  { tag: 'Ex. 1 · Step 1', name: 'From the ±1 walk to W(t)', color: '#0284c7' },
+  { tag: 'Ex. 1 · Step 2', name: 'GBM · S&P 500', color: '#d97706' },
+  { tag: 'Ex. 1 · Step 3', name: 'OU · T-bill rate', color: '#0f766e' },
+  { tag: 'Ex. 1 · Step 4', name: 'GBM vs OU', color: '#7c3aed' },
+  { tag: 'Ex. 2 · Step 5', name: 'Multinomial → Poisson', color: '#e11d48' },
+  { tag: 'Ex. 2 · Step 6', name: 'Flying bombs on London', color: '#64748b' },
+  { tag: 'Ex. 3 · Step 7', name: 'Markov & Chebyshev: proofs', color: '#059669' },
+  { tag: 'Ex. 3 · Step 8', name: 'Bounds on real data', color: '#0f172a' }
+];
+const nodeVal = ['', '', '', '', '', '', 'discrete, continuous, general', ''];
+let CUR = 0;
+function drawSteps() {
+  $('steps').innerHTML = STEPS.map((s, i) => `<button class="node ${i === CUR ? 'active' : ''}" data-i="${i}">
+    <div class="n-tag" style="color:${s.color}">${s.tag}</div><div class="n-name">${s.name}</div><div class="n-val">${esc(nodeVal[i])}</div></button>`).join('');
+  $('steps').querySelectorAll('.node').forEach(b => b.onclick = () => setStage(+b.dataset.i));
+}
+function setStage(i) {
+  CUR = i;
+  document.querySelectorAll('.detail section').forEach((s, j) => s.classList.toggle('on', j === CUR));
+  $('detail').scrollTop = 0;
+  drawSteps();
+}
+function runAll() { renderBM(); renderGBM(); renderOU(); renderCmp(); renderMn(); renderLondon(); drawSteps(); }
+
+$('incIn').onchange = $('pathIn').onchange = runAll;
+$('seedIn').onchange = runAll;
+$('seedRand').onclick = () => { $('seedIn').value = Math.floor(Math.random() * 1e6); runAll(); };
+$('sigIn').oninput = $('thIn').oninput = renderCmp;
+$('nIn').oninput = renderMn;
+$('kIn').oninput = renderTight;
+setStage(0);
+requestAnimationFrame(() => setTimeout(() => { runAll(); renderTight(); renderBounds(); drawSteps(); }, 30));
+</script>
+
+</body>
+</html>
